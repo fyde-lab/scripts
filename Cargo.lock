@@ -2006,7 +2006,7 @@ dependencies = [
 [[package]]
 name = "fyde-sdk"
 version = "0.1.0"
-source = "git+https://github.com/fyde-lab/sdk.git?branch=master#b5748f8e59d412e729e1dc05b053b0dc1b4dc72b"
+source = "git+https://github.com/fyde-lab/sdk.git?branch=master#32a08a2f3f2b9a69abf0656c612dcc0ea1ce44ce"
 dependencies = [
  "aes-gcm",
  "android-native-keyring-store",
@@ -2056,6 +2056,7 @@ dependencies = [
  "wreq-util",
  "wry",
  "xdg",
+ "zeroize",
 ]
 
 [[package]]
