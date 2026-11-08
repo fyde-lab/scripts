@@ -186,6 +186,10 @@ async fn login(
             opaque_upload,
             device_name: DEVICE_NAME.to_string(),
             replace_session_id: String::new(),
+            // Only an admin may publish, so open an admin session: it doesn't
+            // count toward the plan's session limit, so publishing never
+            // needs another device logged out first.
+            admin_session: true,
         })
         .await;
     if rejected_locally {
@@ -195,6 +199,9 @@ async fn login(
         Ok(response) => response.into_inner(),
         Err(status) if status.code() == Code::Unauthenticated => {
             bail!("invalid username or password")
+        }
+        Err(status) if status.code() == Code::PermissionDenied => {
+            bail!("only an admin account may publish scripts")
         }
         Err(status) => return Err(status).context("finishing the login"),
     };
