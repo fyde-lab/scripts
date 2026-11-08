@@ -1,21 +1,16 @@
-//! Compiles the client side of the fyde server's gRPC APIs that `publish`
-//! calls directly (see `src/publish.rs`): users (login), icons, scripts and
-//! admin. Mirrors `../sdk/build.rs`: the protos come from the Buf Schema
-//! Registry's `buf.build/fyde-lab/api` module (published from
-//! `../server/protos`), or from a local checkout given as `FYDE_PROTO_DIR`.
-
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const BUF_MODULE: &str = "buf.build/fyde-lab/api";
-const PROTO_DIR_ENV: &str = "FYDE_PROTO_DIR";
-const PROTOS: [&str; 4] = [
-    "users/v1/users.proto",
-    "icons/v1/icons.proto",
-    "scripts/v1/scripts.proto",
-    "admin/v1/admin.proto",
-];
 
+/// Points the build at a local checkout of the protos (e.g. `../server/protos`)
+/// instead of fetching [`BUF_MODULE`] from the BSR — the same variable
+/// `fyde-sdk`'s own build script reads.
+const PROTO_DIR_ENV: &str = "FYDE_PROTO_DIR";
+
+/// Compiles the two gRPC services `publish` calls directly: `users.v1` (to
+/// log in and out) and `admin.v1` (to write scripts and icons). Only their
+/// clients: this program never serves them.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proto_dir = match std::env::var_os(PROTO_DIR_ENV) {
         Some(dir) => {
@@ -24,15 +19,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("cargo:rerun-if-changed={}", dir.display());
             dir
         }
-        // No rerun-if directive on this path, so cargo always reruns this
-        // script and never compiles against a stale export of the module.
+        // No rerun-if directive here, so Cargo reruns this script on every
+        // build and never compiles against a stale copy of the BSR module.
         None => export_from_bsr()?,
     };
 
-    let protos: Vec<PathBuf> = PROTOS.iter().map(|proto| proto_dir.join(proto)).collect();
     tonic_prost_build::configure()
         .build_server(false)
-        .compile_protos(&protos, &[proto_dir])?;
+        .compile_protos(
+            &[
+                proto_dir.join("users/v1/users.proto"),
+                proto_dir.join("admin/v1/admin.proto"),
+            ],
+            &[proto_dir],
+        )?;
 
     Ok(())
 }

@@ -38,16 +38,20 @@ CI (`.github/workflows/ci.yml`) runs: `luacheck scrapers/` (config in `.luacheck
 `check` only catches syntax errors and scripts that don't return a `run` function — it calls
 nothing inside `run`, so it won't catch a bad `fyde.*` call.
 
-`publish` (`src/publish.rs`) doesn't use the sdk, which can't author scripts: it logs in with
-OPAQUE itself (ciphersuite copied from `../sdk/src/domains/users/crypto.rs`; keep them in sync)
-and calls the server's gRPC APIs directly — `admin.v1` `ListScripts`, `icons.v1` `CreateIcon`,
-`scripts.v1` `CreateScript`/`UpdateScript` (which leave a script private), then `admin.v1`
-`SetScriptVisibility` — so the account must be an admin. `build.rs` compiles those protos like
-`../sdk`'s: `buf export buf.build/fyde-lab/api`, or `FYDE_PROTO_DIR=../server/protos`.
-
 Dev shell: `shell.nix` via direnv (`use nix`) — pinned rustc, `protobuf`, and the
 `cmake`/`perl`/`go`/`clang` toolchain `../sdk`'s vendored BoringSSL needs. `../sdk`'s
-`build.rs` also needs `buf` on `PATH` (or `FYDE_PROTO_DIR=../server/protos`).
+`build.rs`, and this crate's own (`users.v1` + `admin.v1` clients for `publish`), also need
+`buf` on `PATH` (or `FYDE_PROTO_DIR=../server/protos`).
+
+## How `publish` works
+
+`src/publish.rs` doesn't use `fyde-sdk`: it calls the server's gRPC API directly. It logs in
+with OPAQUE over `users.v1` (same ciphersuite and Argon2id parameters as `../sdk`'s
+`users/crypto.rs`; keep them in sync), opening an admin session (`admin_session`: never
+counted toward the plan's session limit, refused to a non-admin), then writes through
+`admin.v1.AdminService`, which only an admin account may call: `CreateIcon` for each `logo.png`, then `UpdateScript` on the
+script already on the server with the manifest's `name` (type `scraper`, whoever owns it,
+from `ListScripts`) or `CreateScript`. It logs out at the end, even after a failure.
 
 ## How `run` works
 

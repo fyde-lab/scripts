@@ -29,10 +29,9 @@ enum Command {
     Run(RunArgs),
 
     /// Publishes every scraper's `script.lua` under `scrapers/` to a fyde
-    /// server, as a public script, logged in as an admin account. Talks to
-    /// the server's gRPC APIs (users, icons, scripts and admin) directly,
-    /// not through `fyde-sdk`, which can't author scripts (see
-    /// `src/publish.rs`).
+    /// server as a public script, through its admin API
+    /// (`admin.v1.AdminService`, called directly over gRPC): the account
+    /// must be an admin.
     Publish(PublishArgs),
 
     /// Loads every `scrapers/<name>/script.lua` through the same restricted
@@ -112,12 +111,11 @@ struct PublishArgs {
     #[arg(long, default_value = "http://127.0.0.1:40051")]
     server: String,
 
-    /// Username of the account to authenticate the publish as: must be an
-    /// admin.
+    /// Username of the admin account to authenticate the publish as.
     #[arg(long)]
     username: String,
 
-    /// Password of the account to authenticate the publish as.
+    /// Password of the admin account to authenticate the publish as.
     #[arg(long)]
     password: String,
 }
@@ -189,26 +187,24 @@ struct ScraperManifest {
 }
 
 /// One entry of a [`ScraperManifest`]'s `parameters`, in the manifest's own
-/// JSON shape (optional `placeholder`/`required`/`secret`), published as a
-/// `scripts.v1.ScriptParameter`.
+/// JSON shape (optional `placeholder`/`required`/`secret`).
 #[derive(Deserialize)]
 struct ManifestParameter {
     label: String,
     #[serde(default)]
     placeholder: String,
     #[serde(rename = "type")]
-    parameter_type: ParameterType,
+    parameter_type: ManifestParameterType,
     #[serde(default)]
     required: bool,
     #[serde(default)]
     secret: bool,
 }
 
-/// What kind of value a [`ManifestParameter`] expects (`"string"`,
-/// `"number"` or `"boolean"`).
+/// The kind of value a [`ManifestParameter`] expects.
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum ParameterType {
+enum ManifestParameterType {
     String,
     Number,
     Boolean,
