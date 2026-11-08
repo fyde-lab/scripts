@@ -47,7 +47,8 @@ Dev shell: `shell.nix` via direnv (`use nix`) — pinned rustc, `protobuf`, and 
 
 `src/publish.rs` doesn't use `fyde-sdk`: it calls the server's gRPC API directly. It logs in
 with OPAQUE over `users.v1` (same ciphersuite and Argon2id parameters as `../sdk`'s
-`users/crypto.rs`; keep them in sync), then writes through `admin.v1.AdminService`, which only
+`users/crypto.rs`; keep them in sync), opening an admin session (`admin_session`, outside the
+plan's session limit), then writes through `admin.v1.AdminService`, which only
 an admin account may call: `CreateIcon` for each `logo.png`, then `UpdateScript` on the
 script already on the server with the manifest's `name` (type `scraper`, whoever owns it,
 from `ListScripts`) or `CreateScript`. It logs out at the end, even after a failure.
