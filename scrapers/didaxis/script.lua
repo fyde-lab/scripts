@@ -145,7 +145,7 @@ local function contract_documents(row)
     {
       href = row["D.U.E"].href,
       name = "Déclaration préalable à l'embauche (URSSAF)" .. of_contract,
-      type = "employment_certificate",
+      type = "acknowledgement",
       attributes = { issuer = string_attr("URSSAF"), reference = string_attr(number) },
     },
     {
@@ -221,7 +221,8 @@ local function personal_documents(row)
 end
 
 -- `documents(row)` maps a `table#scroll` row (cells keyed by column header) to the documents
--- it links; one whose cell has no link (a "-") is skipped.
+-- it links; one whose cell has no link (a "-") is skipped. Didaxis is an umbrella company
+-- (portage salarial), so everything but the payslips is filed under work/freelance.
 local SECTIONS = {
   {
     slug = "payslip",
@@ -232,19 +233,19 @@ local SECTIONS = {
   {
     slug = "employment_contract",
     url = BASE .. "/mon-espace/employment_contract.php",
-    subcategory = "employment",
+    subcategory = "freelance",
     documents = contract_documents,
   },
   {
     slug = "bills",
     url = BASE .. "/mon-espace/bills.php",
-    subcategory = "employment",
+    subcategory = "freelance",
     documents = bill_documents,
   },
   {
     slug = "personal_documents",
     url = BASE .. "/mon-espace/personal_documents.php",
-    subcategory = "employment",
+    subcategory = "freelance",
     documents = personal_documents,
   },
 }

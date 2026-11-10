@@ -62,7 +62,7 @@ local function bill_from(html, container, label)
   save_pdf(CLIENT .. link.attrs.href, (y and (y .. m .. d) or sanitize(date)) .. "_SFR_box.pdf", {
     name = "Facture SFR box " .. date,
     type = "invoice",
-    category = "housing",
+    category = "telecom",
     subcategory = "internet",
   })
 end

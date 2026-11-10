@@ -90,7 +90,7 @@ function M.run(params)
           name = "Facture LDLC " .. (date and trim(date.text) or ""),
           type = "invoice",
           category = "shopping",
-          subcategory = "online",
+          subcategory = "electronics",
         })
       end
     end

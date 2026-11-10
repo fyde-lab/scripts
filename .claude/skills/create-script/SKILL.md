@@ -187,7 +187,10 @@ Every capability the script can use is the `fyde` global table — nothing else 
   of paper it is, never the sector: `invoice`/`receipt`/`statement`/`reimbursement_statement`/`payslip`/`contract`/
   `insurance_certificate`/`insurance_card`/`rights_certificate`/`proof_of_residence`/`rib`/
   `tax_notice`/`tax_return`/`tax_certificate`/`employment_certificate`/`fee_summary`/`booking`/
-  `medical_document`/`other`; `category`/`subcategory`: the part of life it's
+  `medical_document`/`quote`/`id_document`/`civil_status_record`/`letter`/`acknowledgement`/
+  `form`/`payment_schedule`/`mandate`/`terms_and_conditions`/`brochure`/`timesheet`/
+  `inspection_report`/`notarial_deed`/`attestation`/`payment_reminder`/`fine`/`warranty`/
+  `resume`/`minutes`/`diploma`/`other`: the most specific one that fits, `other` last; `category`/`subcategory`: the part of life it's
   about, see README.md's "Document metadata" for the tree). `attributes` maps `snake_case`
   names to typed values: `{ type = "string"|"integer"|"float"|"boolean", value = ... }`,
   `{ type = "date", value = "2026-10-15" }` (ISO, never the site's own format),
