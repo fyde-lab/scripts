@@ -59,8 +59,8 @@ function M.run(params)
       save_pdf(absolute("https://www.wanimo.com/", link.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or "") .. "_wanimo_" .. sanitize(id) .. ".pdf", {
         name = "Facture Wanimo " .. id,
         type = "invoice",
-        category = "shopping",
-        subcategory = "pets",
+        category = "pets",
+        subcategory = "pet_supplies",
       })
     end
   end

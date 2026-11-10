@@ -76,8 +76,8 @@ function M.run(params)
         save_pdf(BASE .. link.attrs.href, sanitize(date) .. "_bitiba_" .. number .. ".pdf", {
           name = "Facture Bitiba " .. date,
           type = "invoice",
-          category = "shopping",
-          subcategory = "pets",
+          category = "pets",
+          subcategory = "pet_supplies",
         })
       end
     end

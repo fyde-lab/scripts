@@ -52,7 +52,7 @@ function M.run(params)
         name = "Facture Mediapart " .. start_date .. " - " .. end_date,
         type = "invoice",
         category = "subscriptions",
-        subcategory = "media",
+        subcategory = "press",
       })
     end
   end

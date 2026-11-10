@@ -73,7 +73,7 @@ function M.run(params)
       save_pdf("https://adsl.free.fr/" .. href:gsub("^/", ""), month .. "_free.pdf", {
         name = "Facture Free " .. month:sub(5, 6) .. "/" .. month:sub(1, 4),
         type = "invoice",
-        category = "housing",
+        category = "telecom",
         subcategory = "internet",
       })
     elseif id then

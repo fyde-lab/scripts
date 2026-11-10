@@ -162,6 +162,17 @@ local function amount_attr(minor_units)
   return minor_units and { type = "amount", value = { minor_units = minor_units, currency = "EUR" } }
 end
 
+--- The local tax a title is about: "taxe(s) foncière(s)" or "taxe d'habitation", else nil.
+local function local_tax_subcategory(title)
+  local lower = title:lower()
+  if lower:find("foncière", 1, true) then
+    return "property_tax"
+  elseif lower:find("habitation", 1, true) then
+    return "housing_tax"
+  end
+  return nil
+end
+
 --- Name, type, subcategory and attributes of a listing card, from its title, the year tab it
 --- sits under, and its optional description lines and amount badge.
 local function describe(card)
@@ -235,6 +246,7 @@ local function describe(card)
   -- per property, so the property's town goes in the name.
   local local_year = title:match("^Avis de taxes? .-(%d%d%d%d)$")
   if local_year then
+    doc.subcategory = local_tax_subcategory(title)
     attributes.tax_year = integer_attr(local_year)
     if card.town then
       doc.name = title .. " - " .. title_case(card.town)
@@ -242,9 +254,14 @@ local function describe(card)
     return doc
   end
 
-  -- "Lettre de relance taxes foncières ...", "Mise en demeure de payer": no year in the title.
+  -- "Lettre de relance taxes foncières ...", "Mise en demeure de payer": no year in the title,
+  -- and both chase an unpaid tax (only the former says which one).
   if not title:find("%d%d%d%d") then
     doc.name = title .. " - " .. card.year
+  end
+  if title:find("^Lettre de relance") or title:find("^Mise en demeure de payer") then
+    doc.type = "payment_reminder"
+    doc.subcategory = local_tax_subcategory(title)
   end
   return doc
 end

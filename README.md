@@ -46,23 +46,31 @@ listing), all following the shared conventions below; the tables below list them
   it is, never the sector: `invoice`/`receipt`/`statement`/`reimbursement_statement`/`payslip`/`contract`/
   `insurance_certificate`/`insurance_card`/`rights_certificate`/`proof_of_residence`/`rib`/
   `tax_notice`/`tax_return`/`tax_certificate`/`employment_certificate`/`fee_summary`/`booking`/
-  `medical_document`/`other`) and the
+  `medical_document`/`quote`/`id_document`/`civil_status_record`/`letter`/`acknowledgement`/
+  `form`/`payment_schedule`/`mandate`/`terms_and_conditions`/`brochure`/`timesheet`/
+  `inspection_report`/`notarial_deed`/`attestation`/`payment_reminder`/`fine`/`warranty`/
+  `resume`/`minutes`/`diploma`/`other`: the most specific one that fits, `other` last) and the
   `category`/`subcategory` the document is about, set once per scraper and overridden per
   document where needed (a bank's IFU is `taxes`/`tax_certificates`). The tree (a `subcategory`
   alone implies its category):
 
   | category | subcategories |
   |---|---|
-  | `housing` | `energy`, `water`, `internet`, `home_insurance`, `home_services` |
-  | `telecom` | `mobile` |
-  | `money` | `banking`, `savings`, `gaming` |
-  | `taxes` | `income_tax`, `tax_certificates` |
-  | `health` | `health_insurance`, `complementary_health`, `care` |
-  | `work` | `payslips`, `employment`, `household_employer` |
-  | `family` | `benefits`, `childcare_school` |
-  | `transport` | `train`, `flight`, `road`, `ride`, `travel` |
-  | `shopping` | `online`, `pets`, `groceries`, `food_delivery` |
-  | `subscriptions` | `media`, `cloud_software` |
+  | `housing` | `energy`, `water`, `home_insurance`, `home_services`, `rent`, `property`, `works` |
+  | `telecom` | `mobile`, `internet` (home box / fixed line) |
+  | `money` | `banking`, `savings` (regulated only: Livret A, LDD, LEP, PEL...), `investments` (PEA, securities, life insurance...), `loans`, `gaming` |
+  | `taxes` | `income_tax`, `tax_certificates` (incl. donation tax receipts), `property_tax`, `housing_tax` |
+  | `health` | `health_insurance`, `complementary_health`, `care`, `death_disability_cover` |
+  | `work` | `payslips`, `employment`, `household_employer`, `freelance` (incl. umbrella companies, bar their payslips), `unemployment`, `retirement` |
+  | `family` | `benefits`, `childcare` |
+  | `identity` | `id_documents`, `civil_status` |
+  | `legal` | `inheritance_gifts`, `company`, `justice` |
+  | `transport` | `train`, `flight`, `road`, `ride`, `travel`, `vehicle`, `vehicle_insurance` |
+  | `pets` | `veterinary`, `pet_care`, `pet_insurance`, `pet_supplies` |
+  | `shopping` | `online` (only when no other subcategory fits), `groceries`, `food_delivery`, `electronics`, `home_equipment`, `clothing`, `secondhand` |
+  | `leisure` | `sports`, `events`, `associations` |
+  | `education` | `school`, `higher_education`, `training` |
+  | `subscriptions` | `media`, `cloud_software`, `press` |
   | `donations` | |
 - **Shared code.** The Lua sandbox has no `require`, so the generic helpers (error contract,
   string/URL utilities, form submission, PDF download and browser polling) ship with the sdk as `fyde.helpers`

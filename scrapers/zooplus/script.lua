@@ -76,8 +76,8 @@ function M.run(params)
         save_pdf(BASE .. link.attrs.href, sanitize(date) .. "_zooplus_" .. number .. ".pdf", {
           name = "Facture zooplus " .. date,
           type = "invoice",
-          category = "shopping",
-          subcategory = "pets",
+          category = "pets",
+          subcategory = "pet_supplies",
         })
       end
     end

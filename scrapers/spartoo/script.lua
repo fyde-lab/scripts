@@ -55,7 +55,7 @@ function M.run(params)
         name = "Facture Spartoo " .. date,
         type = "invoice",
         category = "shopping",
-        subcategory = "online",
+        subcategory = "clothing",
       })
     end
   end

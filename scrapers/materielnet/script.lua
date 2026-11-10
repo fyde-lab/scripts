@@ -91,7 +91,7 @@ function M.run(params)
             name = "Facture Materiel.net " .. (date and trim(date.text) or ""),
             type = "invoice",
             category = "shopping",
-            subcategory = "online",
+            subcategory = "electronics",
           })
         end
       end

@@ -70,7 +70,7 @@ function M.run(params)
       local date = tostring(invoice.date):sub(1, 10)
       save_pdf(invoice.downloadUrl, date .. "_luko_" .. string.format("%.2f", (tonumber(invoice.amount) or 0) / 100) .. "EUR.pdf", {
         name = "Facture Luko " .. date,
-        type = "contract",
+        type = "invoice",
         category = "housing",
         subcategory = "home_insurance",
       })

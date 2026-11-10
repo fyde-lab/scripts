@@ -63,7 +63,7 @@ function M.run(params)
       save_pdf(ACCOUNT .. link.attrs.href, "Numericable-" .. y .. "-" .. m .. "-" .. d .. ".pdf", {
         name = "Facture Numericable " .. date,
         type = "invoice",
-        category = "housing",
+        category = "telecom",
         subcategory = "internet",
       })
     end
