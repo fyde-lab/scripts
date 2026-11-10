@@ -181,7 +181,7 @@ Every capability the script can use is the `fyde` global table — nothing else 
   step 4).
 - `fyde.save_document(name, content, fields?)` — uploads a downloaded document. `name` only needs
   to end in `.pdf`; it's a hint, not the document's real identity. The optional `fields` table
-  (used in step 8) sets any of `name`, `type`, `category`, `subcategory`, `attributes`
+  (used in step 8) sets any of `name`, `type`, `category`, `subcategory`
   up front instead of leaving them for a later classification pass — see
   `../sdk/src/domains/documents/models.rs` for each field's valid enum values (`type`: what kind
   of paper it is, never the sector: `invoice`/`receipt`/`statement`/`reimbursement_statement`/`payslip`/`contract`/
@@ -191,16 +191,7 @@ Every capability the script can use is the `fyde` global table — nothing else 
   `form`/`payment_schedule`/`mandate`/`terms_and_conditions`/`brochure`/`timesheet`/
   `inspection_report`/`notarial_deed`/`attestation`/`payment_reminder`/`fine`/`warranty`/
   `resume`/`minutes`/`diploma`/`other`: the most specific one that fits, `other` last; `category`/`subcategory`: the part of life it's
-  about, see README.md's "Document metadata" for the tree). `attributes` maps `snake_case`
-  names to typed values: `{ type = "string"|"integer"|"float"|"boolean", value = ... }`,
-  `{ type = "date", value = "2026-10-15" }` (ISO, never the site's own format),
-  `{ type = "amount", value = { minor_units = 215050, currency = "EUR" } }` (an integer count
-  of cents — `math.floor(x * 100 + 0.5)`, never a float amount) or
-  `{ type = "select", value = { selected = "paid", options = { "paid", "unpaid" } } }`.
-  Use one of the default attribute names whenever one fits (`issued_on`, `reference`,
-  `period_start`/`period_end`, `total_amount`, `due_on`, `net_pay`, `tax_year`... — seeded by
-  `../server/migrations/0012_create_attributes.sql`): a value of any other type than the one
-  defined there is rejected on upload.
+  about, see README.md's "Document metadata" for the tree). Don't set `attributes`.
 - Contract every script must follow: log `ALREADY_LOGGED_IN` (`fyde.log.info`) when the
   restored session is still valid and the login is skipped, and `LOGIN_PAGE_FOUND` once the
   login form/endpoint is recognised (`tests/login_smoke.sh` greps both); a rejected
