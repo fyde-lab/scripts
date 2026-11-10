@@ -38,17 +38,15 @@
 -- equivalent for a WebView-driven crawl): find the "Documents" nav link, visit it once, and
 -- read its document cards, one accordion tab per year.
 --
--- Names and attributes come only from each card (title, year tab, description lines, amount
--- badge), never from the PDFs; on a 2026-11-03 run every value used matched what its PDF
--- prints (bar a 0 € income tax notice's payment deadline, only shown in the listing). Titles seen: "Avis d'impôt <Y> sur les revenus [et prélèvements sociaux] <R>",
+-- Names come only from each card (title, year tab, the address line under local tax notices),
+-- never from the PDFs. Titles seen: "Avis d'impôt <Y> sur les revenus [et prélèvements sociaux] <R>",
 -- "Avis de situation déclarative à l'impôt <Y> sur les revenus <R> (le <date>, à <time>)",
 -- "Déclaration en ligne des revenus <R> (le <date>, à <time>)" (several per year, two on the
 -- same day), "Déclaration automatique : ... (revenus <R>)", "Avis de taxes foncières <Y>" /
 -- "Avis de taxe d'habitation-CAP <Y>" (with "<address>, <dept> <TOWN>" and the payment deadline
 -- underneath), "Impôt sur les revenus <R> – Montant de l’avance de réductions et crédits
 -- d’impôt" (with a "Montant : N €" badge), and the yearless "Lettre de relance taxes foncières
--- ..." and "Mise en demeure de payer". tax_year is the year of income (<R>) for income tax and
--- the tax's own year for local taxes; the reference numbers are only printed in the PDFs.
+-- ..." and "Mise en demeure de payer".
 --
 -- The login page also runs ShieldSquare/Radware bot-management (aperture.js / perfdrive.com /
 -- eupulse.shieldsquare.net) in the browser. `fyde.http` doesn't evaluate that script (it runs
@@ -92,18 +90,10 @@ local function matches_any(haystack, patterns)
   return false
 end
 
-local ISSUER = "Direction générale des Finances publiques"
-
 local MONTHS = {
   "janvier", "février", "mars", "avril", "mai", "juin",
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 }
-
---- The first `DD/MM/YYYY` date in `text`, as `YYYY-MM-DD` (nil if there's none).
-local function iso_date(text)
-  local day, month, year = text:match("(%d%d)/(%d%d)/(%d%d%d%d)")
-  return day and string.format("%s-%s-%s", year, month, day)
-end
 
 --- "28 mai 2026 à 12h02" (or "1er mai ...") for a listing title's "le 28/05/2026, à 12:02".
 local function long_datetime(day, month, year, hour, minute)
@@ -130,38 +120,6 @@ local function title_case(text)
   end))
 end
 
---- An amount ("3518 €", "1 080,00 €") in euro cents (nil if it isn't one).
-local function euro_cents(text)
-  local compact = text:gsub("[^%d,%-]", "")
-  local units, decimals = compact:match("^(%-?%d+),(%d%d)$")
-  if units then
-    return tonumber(units .. decimals)
-  end
-  units = compact:match("^%-?%d+$")
-  return units and tonumber(units) * 100
-end
-
--- `fyde.save_document` attribute values (see ../sdk/src/domains/documents/attributes/lua.rs).
--- Each returns nil when there's no value, so the attribute is simply left out.
-local function string_attr(value)
-  if value and value ~= "" then
-    return { type = "string", value = value }
-  end
-end
-
-local function date_attr(value)
-  return value and { type = "date", value = value }
-end
-
-local function integer_attr(value)
-  value = value and tonumber(value)
-  return value and { type = "integer", value = math.tointeger(value) }
-end
-
-local function amount_attr(minor_units)
-  return minor_units and { type = "amount", value = { minor_units = minor_units, currency = "EUR" } }
-end
-
 --- The local tax a title is about: "taxe(s) foncière(s)" or "taxe d'habitation", else nil.
 local function local_tax_subcategory(title)
   local lower = title:lower()
@@ -173,24 +131,18 @@ local function local_tax_subcategory(title)
   return nil
 end
 
---- Name, type, subcategory and attributes of a listing card, from its title, the year tab it
---- sits under, and its optional description lines and amount badge.
+--- Name, type and subcategory of a listing card, from its title, the year tab it sits under
+--- and the town on its address line.
 local function describe(card)
   local title = card.title
-  local attributes = {
-    issuer = string_attr(ISSUER),
-    due_on = date_attr(card.due_on),
-  }
-  local doc = { name = title, type = "tax_notice", attributes = attributes }
+  local doc = { name = title, type = "tax_notice" }
 
-  local notice_year, income_year = title:match("^Avis d'impôt (%d%d%d%d) sur les revenus.- (%d%d%d%d)$")
-  if notice_year then
+  if title:match("^Avis d'impôt %d%d%d%d sur les revenus.- %d%d%d%d$") then
     doc.subcategory = "income_tax"
-    attributes.tax_year = integer_attr(income_year)
     return doc
   end
 
-  local d, m, y, hh, mm
+  local notice_year, income_year, d, m, y, hh, mm
   notice_year, income_year, d, m, y, hh, mm = title:match(
     "^Avis de situation déclarative à l'impôt (%d%d%d%d) sur les revenus (%d%d%d%d) "
       .. "%(le (%d%d)/(%d%d)/(%d%d%d%d), à (%d%d):(%d%d)%)$"
@@ -201,8 +153,6 @@ local function describe(card)
       notice_year, income_year, long_datetime(d, m, y, hh, mm)
     )
     doc.subcategory = "income_tax"
-    attributes.tax_year = integer_attr(income_year)
-    attributes.issued_on = date_attr(string.format("%s-%s-%s", y, m, d))
     return doc
   end
 
@@ -215,8 +165,6 @@ local function describe(card)
     )
     doc.type = "tax_return"
     doc.subcategory = "income_tax"
-    attributes.tax_year = integer_attr(income_year)
-    attributes.issued_on = date_attr(string.format("%s-%s-%s", y, m, d))
     return doc
   end
 
@@ -226,19 +174,15 @@ local function describe(card)
     doc.name = "Déclaration automatique des revenus " .. income_year
     doc.type = "tax_return"
     doc.subcategory = "income_tax"
-    attributes.tax_year = integer_attr(income_year)
     return doc
   end
 
   -- "Impôt sur les revenus 2025 – Montant de l’avance de réductions et crédits d’impôt": the
-  -- January advance on the year's tax credits, paid to the taxpayer (hence a negative tax_amount).
+  -- January advance on the year's tax credits, paid to the taxpayer.
   income_year = title:match("^Impôt sur les revenus (%d%d%d%d) .-avance de réductions et crédits")
   if income_year then
     doc.name = "Avance de réductions et crédits d'impôt sur les revenus " .. income_year
     doc.subcategory = "income_tax"
-    attributes.tax_year = integer_attr(income_year)
-    local cents = card.amount and euro_cents(card.amount)
-    attributes.tax_amount = amount_attr(cents and -cents)
     return doc
   end
 
@@ -247,7 +191,6 @@ local function describe(card)
   local local_year = title:match("^Avis de taxes? .-(%d%d%d%d)$")
   if local_year then
     doc.subcategory = local_tax_subcategory(title)
-    attributes.tax_year = integer_attr(local_year)
     if card.town then
       doc.name = title .. " - " .. title_case(card.town)
     end
@@ -407,8 +350,8 @@ end
 
 --- Every document card of the Documents page, per year tab (`div.fr-collapse#<year>`; the page
 --- renders each card twice, in its mobile and desktop layouts, hence the dedup by href). A card
---- is a title link, optional description lines ("<address>, <dept> <TOWN>" and/or "Date limite
---- de paiement : DD/MM/YYYY") and an optional "Montant : N €" badge.
+--- is a title link and optional description lines ("<address>, <dept> <TOWN>" and/or "Date
+--- limite de paiement : DD/MM/YYYY"); only the town is read.
 local function extract_documents(html)
   local docs = {}
   local seen = {}
@@ -423,12 +366,9 @@ local function extract_documents(html)
           local doc = { href = href, year = year, title = clean_text(link.text) }
           local desc = fyde.html.select(card.html, "p.fr-card__desc")[1]
           if desc then
-            doc.due_on = iso_date(desc.text:match("Date limite de paiement[^%d]*(%d%d/%d%d/%d%d%d%d)") or "")
             local first_line = clean_text(desc.html:match("^<p[^>]*>(.-)<br") or "")
             doc.town = first_line:match(",%s*%d+%s+(.+)$")
           end
-          local badge = fyde.html.select(card.html, "p.badgeMontant")[1]
-          doc.amount = badge and badge.text:match(":%s*(.-€)")
           if doc.title == "" then
             doc.title = "Document " .. year
           end
@@ -565,7 +505,6 @@ function M.run(params)
           type = doc.type,
           category = "taxes",
           subcategory = doc.subcategory,
-          attributes = doc.attributes,
         })
         mark_saved(url)
       else
