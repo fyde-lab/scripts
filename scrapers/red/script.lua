@@ -119,9 +119,6 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "red_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Facture RED by SFR" .. " " .. label,
-        type = "invoice",
-        category = "telecom",
-        subcategory = "mobile",
       })
     end
   end

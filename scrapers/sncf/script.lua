@@ -163,9 +163,6 @@ function M.run(params)
       count = count + 1
       save_pdf(url, "SNCF_justificatif_" .. count .. ".pdf", {
         name = "Justificatif de voyage SNCF",
-        type = "invoice",
-        category = "transport",
-        subcategory = "train",
       })
     end
   end

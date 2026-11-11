@@ -95,9 +95,6 @@ local function save_order_documents()
       ref = ref and trim((ref.text:match(":(.*)$") or ref.text)) or ""
       browser_save("a[href='" .. link.attrs.href .. "']", (date and sanitize(date.text) or "") .. "_Cdiscount_" .. ref .. ".pdf", {
         name = "Facture Cdiscount " .. ref,
-        type = "invoice",
-        category = "shopping",
-        subcategory = "online",
       })
     end
   end

@@ -59,9 +59,6 @@ function M.run(params)
       local end_date = href:match("endDate['\"]?%s*:%s*['\"](%d%d%d%d%-%d%d)")
       save_pdf(BASE .. href, (end_date or sanitize(link.text)) .. "_o2.pdf", {
         name = "Facture O2 " .. (end_date or trim(link.text)),
-        type = "invoice",
-        category = "housing",
-        subcategory = "home_services",
       })
     end
   end

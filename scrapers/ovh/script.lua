@@ -121,9 +121,6 @@ function M.run(params)
       local price = bill.priceWithTax and bill.priceWithTax.text or ""
       save_pdf(bill.pdfUrl, date .. "_" .. price:gsub("%s", "") .. "_" .. tostring(bill.billId) .. ".pdf", {
         name = "Facture OVH " .. tostring(bill.billId),
-        type = "invoice",
-        category = "subscriptions",
-        subcategory = "cloud_software",
       })
     end
   end

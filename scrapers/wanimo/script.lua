@@ -58,9 +58,6 @@ function M.run(params)
       local d, m, y = (date and date.text or ""):match("(%d+)/(%d+)/(%d+)")
       save_pdf(absolute("https://www.wanimo.com/", link.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or "") .. "_wanimo_" .. sanitize(id) .. ".pdf", {
         name = "Facture Wanimo " .. id,
-        type = "invoice",
-        category = "pets",
-        subcategory = "pet_supplies",
       })
     end
   end

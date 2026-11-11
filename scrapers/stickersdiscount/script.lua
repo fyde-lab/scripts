@@ -52,9 +52,6 @@ function M.run(params)
       local date = cells[2] and trim(cells[2].text) or ""
       save_pdf(BASE .. "/" .. link.attrs.href, sanitize(date) .. "_" .. sanitize(trim(link.text)) .. ".pdf", {
         name = "Facture Stickers Discount " .. trim(link.text),
-        type = "invoice",
-        category = "shopping",
-        subcategory = "online",
       })
     end
   end

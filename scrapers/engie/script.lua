@@ -75,16 +75,10 @@ function M.run(params)
     count = count + 1
     browser_save("a[href='" .. link.attrs.href .. "']", "Engie_facture_" .. count .. "_" .. sanitize(trim(link.text)) .. ".pdf", {
       name = "Facture ENGIE " .. trim(link.text),
-      type = "invoice",
-      category = "housing",
-      subcategory = "energy",
     })
   end
   save_pdf(BASE .. "/cel-ws/api/private/pdf/attestationTitulaireContrat", "justificatif de domicile.pdf", {
     name = "Justificatif de domicile ENGIE",
-    type = "proof_of_residence",
-    category = "housing",
-    subcategory = "energy",
   }, nil, { refresh = true }) -- a fixed URL serving a certificate dated today: always re-fetch
   fyde.progress.step("done")
 end

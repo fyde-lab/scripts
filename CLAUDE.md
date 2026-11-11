@@ -108,8 +108,8 @@ host table (`log`, `http`, `html`, `json`, `progress`, `input`, `save_document`,
   `downloading_documents`, `done` — any other string raises (the app words steps in the user's
   language); call it once when a stage starts, not per item. `fyde.progress.update(current,
   total)` takes no message;
-- pass every `fyde.save_document` a `type` and a `category`/`subcategory` from README.md's
-  "Document metadata" list (the sdk rejects a mismatched pair);
+- pass every `fyde.save_document` a human-readable `name` and nothing else (README.md's
+  "Document metadata"): the app guesses its type and folder;
 - skip documents a previous run already saved: `helpers.save_pdf` does it by URL (pass
   `{ refresh = true }` as its 5th argument for a fixed URL whose document changes, e.g. a
   dated certificate); a script downloading by itself checks `helpers.already_saved(url)`

@@ -76,9 +76,6 @@ function M.run(params)
         local amount = string.format("%.2f", (tonumber(item.montant) or 0) / 100)
         fyde.save_document(tostring(item.date) .. "_tagandpass_" .. amount .. "EUR_" .. tostring(item.numero) .. ".pdf", pdf, {
           name = "Facture TAG " .. tostring(item.date),
-          type = "invoice",
-          category = "transport",
-          subcategory = "road",
         })
         mark_saved(API .. item.urlPdf)
       else

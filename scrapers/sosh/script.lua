@@ -188,8 +188,6 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
       browser_save("a[href='" .. link.attrs.href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
         name = "Facture " .. BRAND .. " " .. label,
-        type = "invoice",
-        category = "telecom",
       })
     end
   end
