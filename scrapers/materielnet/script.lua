@@ -89,9 +89,6 @@ function M.run(params)
           local d, m, y = (date and date.text or ""):match("(%d+)/(%d+)/(%d+)")
           save_pdf(SECURE .. pdf.attrs.href, (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_Materiel.net_" .. sanitize(ref and ref.text or "") .. ".pdf", {
             name = "Facture Materiel.net " .. (date and trim(date.text) or ""),
-            type = "invoice",
-            category = "shopping",
-            subcategory = "electronics",
           })
         end
       end

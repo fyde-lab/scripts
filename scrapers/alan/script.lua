@@ -101,9 +101,6 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "alan_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Document Alan" .. " " .. label,
-        type = "reimbursement_statement",
-        category = "health",
-        subcategory = "complementary_health",
       })
     end
   end

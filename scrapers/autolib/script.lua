@@ -60,9 +60,6 @@ function M.run(params)
       fyde.progress.update(i, #rows)
       save_pdf(absolute(BASE, link.attrs.href), sanitize(date) .. "_" .. id .. "_autolib.pdf", {
         name = "Facture Autolib " .. date,
-        type = "invoice",
-        category = "transport",
-        subcategory = "road",
       })
     end
   end

@@ -75,9 +75,6 @@ function M.run(params)
         number = number and trim(number.text) or ""
         save_pdf(BASE .. link.attrs.href, sanitize(date) .. "_zooplus_" .. number .. ".pdf", {
           name = "Facture zooplus " .. date,
-          type = "invoice",
-          category = "pets",
-          subcategory = "pet_supplies",
         })
       end
     end

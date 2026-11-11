@@ -93,9 +93,6 @@ function M.run(params)
     if ok and type(bytes) == "string" and bytes:sub(1, 4) == "%PDF" then
       fyde.save_document(sanitize("probikeshop_" .. i .. "_" .. (label ~= "" and label or "facture") .. ".pdf"), bytes, {
         name = "Facture Probikeshop " .. (label ~= "" and label or tostring(i)),
-        type = "invoice",
-        category = "shopping",
-        subcategory = "online",
       })
     else
       fyde.log.warn("could not download " .. link.attrs.href .. ": " .. tostring(ok and "not a PDF" or bytes))

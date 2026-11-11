@@ -81,9 +81,6 @@ function M.run(params)
       local date = tostring(body.invoiceDate or ""):sub(1, 10)
       save_pdf(invoice.attachment.url, date .. "_eTickets_" .. tostring((tonumber(body.totalAmountTTCCent) or 0) / 100) .. "EUR_" .. tostring(body.reference) .. ".pdf", {
         name = tostring(body.label or "Facture e-Ticket"),
-        type = "invoice",
-        category = "education",
-        subcategory = "school",
       })
     end
   end
@@ -93,8 +90,6 @@ function M.run(params)
     if type(doc) == "table" and doc.dlUrl then
       save_pdf(doc.dlUrl, tostring(doc.name) .. ".pdf", {
         name = tostring(doc.name),
-        category = "education",
-        subcategory = "school",
       })
     end
   end

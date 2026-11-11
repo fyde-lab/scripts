@@ -63,9 +63,6 @@ function M.run(params)
       local number = link.text:match("%d+") or "facture"
       save_pdf(absolute(BASE, link.attrs.href), "Digital Eyewear_facture_" .. (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_n_" .. number .. ".pdf", {
         name = "Facture Malentille " .. date,
-        type = "invoice",
-        category = "health",
-        subcategory = "care",
       })
     end
   end

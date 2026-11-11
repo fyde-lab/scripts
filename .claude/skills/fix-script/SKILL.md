@@ -190,10 +190,8 @@ touches shared code.
 If the script's job includes fetching documents, confirm the clean run from step 4 still saved
 at least one real document under `data/documents/<name>/` (content-type/byte-size consistent
 with a real file, not an HTML error page saved under a `.pdf` name), and that every
-`fyde.save_document(name, content, fields)` call's `fields` table still has valid values —
-`type`/`category`/`subcategory` are enums, and a `subcategory` must belong to its
-`category` (see README.md's "Document metadata" and `../sdk/src/domains/documents/models.rs`); a
-run error naming one of them means the fix introduced or left behind an invalid value. If the original breakage touched this logic at all,
+`fyde.save_document(name, content, fields)` call still passes a human-readable `name` and
+nothing else (see README.md's "Document metadata"). If the original breakage touched this logic at all,
 re-run once more per the mechanics above after any change here.
 
 ## Stopping

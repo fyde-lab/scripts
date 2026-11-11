@@ -16,7 +16,7 @@ below must be done before the next starts:
 5. Run the script; loop **run -> read report -> fix -> retry** until it logs in cleanly.
 6. Re-run the script and confirm the second run does *not* log in again.
 7. Fetch the documents.
-8. Add metadata to the document upload.
+8. Name the uploaded documents.
 
 Stop and report to the user the moment you hit a blocker (see "Stopping" below) or the token
 budget from step 1 — whichever comes first. Don't skip ahead: a later step's write/patch -> run
@@ -180,18 +180,9 @@ Every capability the script can use is the `fyde` global table — nothing else 
   this if the login genuinely needs one; it can't be answered unattended by this loop (see
   step 4).
 - `fyde.save_document(name, content, fields?)` — uploads a downloaded document. `name` only needs
-  to end in `.pdf`; it's a hint, not the document's real identity. The optional `fields` table
-  (used in step 8) sets any of `name`, `type`, `category`, `subcategory`
-  up front instead of leaving them for a later classification pass — see
-  `../sdk/src/domains/documents/models.rs` for each field's valid enum values (`type`: what kind
-  of paper it is, never the sector: `invoice`/`receipt`/`statement`/`reimbursement_statement`/`payslip`/`contract`/
-  `insurance_certificate`/`insurance_card`/`rights_certificate`/`proof_of_residence`/`rib`/
-  `tax_notice`/`tax_return`/`tax_certificate`/`employment_certificate`/`fee_summary`/`booking`/
-  `medical_document`/`quote`/`id_document`/`civil_status_record`/`letter`/`acknowledgement`/
-  `form`/`payment_schedule`/`mandate`/`terms_and_conditions`/`brochure`/`timesheet`/
-  `inspection_report`/`notarial_deed`/`attestation`/`payment_reminder`/`fine`/`warranty`/
-  `resume`/`minutes`/`diploma`/`other`: the most specific one that fits, `other` last; `category`/`subcategory`: the part of life it's
-  about, see README.md's "Document metadata" for the tree). Don't set `attributes`.
+  to end in `.pdf`: it's the document's original name. The optional `fields` table (used in
+  step 8) only sets a human-readable `name` to show instead; the app guesses the document's
+  type and folder from its text, so never pass a type, a category or attributes.
 - Contract every script must follow: log `ALREADY_LOGGED_IN` (`fyde.log.info`) when the
   restored session is still valid and the login is skipped, and `LOGIN_PAGE_FOUND` once the
   login form/endpoint is recognised (`tests/login_smoke.sh` greps both); a rejected
@@ -310,23 +301,18 @@ a warning, not abort the run.
 saved, with content-type/byte-size consistent with a real file, not an HTML error page saved
 under a `.pdf` name — go back through the run/fix/retry loop from step 5 if not.
 
-## 8. Add metadata to the document upload
+## 8. Name the uploaded documents
 
-Pass `fyde.save_document`'s third `fields` argument on every call from step 7, instead of
-leaving every document's metadata for a later classification pass. At minimum set `name` (a
-human-readable title, not just the sanitized filename), `type`, and the `category`/
-`subcategory` the site belongs to (README.md's "Document metadata" lists the tree; a
-`subcategory` alone is enough, it implies its category); override them per document where the
-site's own page structure makes another value obvious (e.g. a bank's tax-form section is
-`type = "tax_certificate"`, `subcategory = "tax_certificates"`) — don't guess a value the page
-gives you no actual signal for.
-Re-run once more (per step 5's mechanics) after adding this and confirm the report shows no
-error from an invalid value (`fyde.save_document` rejects an unrecognized `type`/`category`/
-`subcategory`, and a `subcategory` outside its `category`).
+Pass `fyde.save_document`'s third `fields` argument on every call from step 7 with a `name`: a
+human-readable title (`"Facture EDF mars 2025"`), not just the sanitized filename, built from
+what the page shows (date, period, account...). Nothing else: the app guesses each document's
+type and folder from its text.
+Re-run once more (per step 5's mechanics) after adding this and confirm the documents saved
+under `data/documents/<name>/` carry those names in their `.json` metadata.
 
 ## Stopping
 
-- **Success**: step 8 completes — documents are fetched, saved with metadata, and step 6's
+- **Success**: step 8 completes — documents are fetched, saved with their names, and step 6's
   double-run check held. Report what the script does and where it still might be fragile
   (guessed selectors not visible in the HAR/test account, etc.), and stop.
 - **Stuck on a given step**: the same failure survives a genuinely different hypothesis at that

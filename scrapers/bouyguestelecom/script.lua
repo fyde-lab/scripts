@@ -364,13 +364,6 @@ local function save_invoice(invoice)
 
   local line = invoice.line:gsub("%s", "")
   local title = invoice.kind ~= "" and invoice.kind or "Facture"
-  -- Mobile numbers start with 06/07; any other line on a Bouygues invoice is a Bbox line
-  -- (telecom/internet). Some invoices (e.g. "Facture d'achat", an equipment purchase) have no
-  -- line at all, so they get no subcategory rather than a guessed one.
-  local subcategory = nil
-  if line ~= "" then
-    subcategory = line:match("^0[67]") and "mobile" or "internet"
-  end
   local name = "Bouygues Telecom - " .. title
   if invoice.line ~= "" then
     name = name .. " " .. invoice.line
@@ -382,9 +375,6 @@ local function save_invoice(invoice)
   local slug = line ~= "" and line or title:gsub("%s+", "-")
   fyde.save_document(sanitize((invoice.date or "facture") .. "_bouyguestelecom_" .. slug) .. ".pdf", body, {
     name = name,
-    type = "invoice",
-    category = "telecom",
-    subcategory = subcategory,
   })
   return true
 end

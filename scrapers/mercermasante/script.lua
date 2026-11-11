@@ -105,7 +105,6 @@ local DOCUMENTS = {
     filename = "mon-attestation-de-couverture.pdf",
     fields = {
       name = "Attestation de couverture Mercer",
-      type = "insurance_certificate",
     },
   },
   {
@@ -114,7 +113,6 @@ local DOCUMENTS = {
     filename = "CarteTiersPayant.pdf",
     fields = {
       name = "Carte de tiers payant Mercer",
-      type = "insurance_card",
     },
   },
 }
@@ -232,8 +230,6 @@ local function save(page, href, filename, fields)
     fyde.log.warn("could not download " .. filename .. ": no download link on " .. page)
     return false
   end
-  fields.category = "health"
-  fields.subcategory = "complementary_health"
   return browser_save(link, filename, fields)
 end
 
@@ -259,7 +255,6 @@ function M.run(params)
     fyde.progress.update(i, #refunds)
     save(refund_page(refund.id), refund_href(refund.id), "mon-decompte-" .. refund.id .. ".pdf", {
       name = "Décompte Mercer - " .. (refund.label or ("remboursement " .. refund.id)),
-      type = "reimbursement_statement",
     })
   end
 

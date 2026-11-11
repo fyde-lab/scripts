@@ -104,9 +104,6 @@ local function save_order_invoices(card)
       for i, link in ipairs(fyde.html.select(page_html(), "a[href*='invoice.pdf']")) do
         browser_save("a[href='" .. link.attrs.href .. "']", ref .. (i > 1 and ("_" .. i) or "") .. "_amazon.pdf", {
           name = "Facture Amazon " .. ref,
-          type = "invoice",
-          category = "shopping",
-          subcategory = "online",
         })
       end
     end

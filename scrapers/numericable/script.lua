@@ -62,9 +62,6 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(ACCOUNT .. link.attrs.href, "Numericable-" .. y .. "-" .. m .. "-" .. d .. ".pdf", {
         name = "Facture Numericable " .. date,
-        type = "invoice",
-        category = "telecom",
-        subcategory = "internet",
       })
     end
   end

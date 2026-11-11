@@ -241,13 +241,9 @@ local function parse_rows(html)
   return rows
 end
 
-local function lower_has(text, needle)
-  return text:lower():find(needle, 1, true) ~= nil
-end
-
 -- The sections doc-downloaders/scrapers/boursorama scrapes, in the same order. `next(html,
 -- index)` returns the URL of the page after page `index` (nil when there's none); `years`
--- walks the fiscal-year <select> instead; `keep` filters rows; `fields` gives upload metadata.
+-- walks the fiscal-year <select> instead; `keep` filters rows.
 local SECTIONS = {
   {
     -- Every account's statements, exports, annual fee summaries and contracts; 20 rows per
@@ -259,9 +255,6 @@ local SECTIONS = {
         "data-documents-next-pagination-url")
       return next_url and html_unescape(next_url)
     end,
-    fields = function(row)
-      return { type = lower_has(row.name, "contrat") and "contract" or "statement" }
-    end,
   },
   {
     -- Other banks' statements collected into the coffre-fort; numbered ?page=N pagination.
@@ -270,16 +263,6 @@ local SECTIONS = {
     next = function(_, index)
       return BASE .. "/documents/coffre-fort/factures/releves-autres-banques?page=" .. (index + 1)
     end,
-    fields = function(row)
-      -- Not only statements: subscriptions/contracts and invoices land here too.
-      local doc_type = "statement"
-      if lower_has(row.name, "souscription") or lower_has(row.name, "contrat") then
-        doc_type = "contract"
-      elseif lower_has(row.name, "factur") then
-        doc_type = "invoice"
-      end
-      return { type = doc_type }
-    end,
   },
   {
     -- Tax documents (IFU, IFI attestations), one fiscal year at a time via the
@@ -287,9 +270,6 @@ local SECTIONS = {
     slug = "ifu",
     url = BASE .. "/documents/ifu",
     years = true,
-    fields = function()
-      return { type = "tax_certificate", category = "taxes", subcategory = "tax_certificates" }
-    end,
   },
   {
     -- Only the RIBs: the rest of this list is one "certificat de virement" per transfer, which
@@ -299,9 +279,6 @@ local SECTIONS = {
     url = BASE .. "/documents/compte-bancaire",
     keep = function(row)
       return row.url:find("/telecharger", 1, true) ~= nil
-    end,
-    fields = function()
-      return { type = "rib" }
     end,
   },
 }
@@ -383,12 +360,7 @@ local function download_rows(section, rows)
       local download = fyde.http.download(row.url)
       local content_type = download.content_type or ""
       if download.status == 200 and not content_type:find("html", 1, true) then
-        local fields = section.fields(row)
-        fields.name = title
-        if not fields.category then
-          fields.category, fields.subcategory = "money", "banking"
-        end
-        fyde.save_document(unique_filename(title), download.body, fields)
+        fyde.save_document(unique_filename(title), download.body, { name = title })
         mark_saved(row.url)
         saved = saved + 1
       else

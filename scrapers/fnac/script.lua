@@ -118,9 +118,6 @@ function M.run(params)
         date = date and trim(date.text) or ""
         save_pdf(url, sanitize(date) .. "_Fnac_" .. (order.attrs["data-order-id"] or "commande") .. ".pdf", {
           name = "Facture Fnac " .. date,
-          type = "invoice",
-          category = "shopping",
-          subcategory = "online",
         })
       end
     end

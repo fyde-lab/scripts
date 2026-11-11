@@ -82,9 +82,6 @@ function M.run(params)
         local d, m, y = (info and info.text or ""):match("(%d%d)/(%d%d)/(%d%d%d%d)")
         save_pdf(absolute(orders_url, pdf.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_" .. sanitize(number and number.text or "") .. "_leclercdrive.pdf", {
           name = "Commande Leclerc Drive " .. (y and (d .. "/" .. m .. "/" .. y) or ""),
-          type = "invoice",
-          category = "shopping",
-          subcategory = "groceries",
         })
       end
     end

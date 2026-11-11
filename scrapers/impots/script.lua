@@ -120,25 +120,13 @@ local function title_case(text)
   end))
 end
 
---- The local tax a title is about: "taxe(s) foncière(s)" or "taxe d'habitation", else nil.
-local function local_tax_subcategory(title)
-  local lower = title:lower()
-  if lower:find("foncière", 1, true) then
-    return "property_tax"
-  elseif lower:find("habitation", 1, true) then
-    return "housing_tax"
-  end
-  return nil
-end
-
---- Name, type and subcategory of a listing card, from its title, the year tab it sits under
---- and the town on its address line.
+--- The name of a listing card's document, from its title, the year tab it sits under and the
+--- town on its address line.
 local function describe(card)
   local title = card.title
-  local doc = { name = title, type = "tax_notice" }
+  local doc = { name = title }
 
   if title:match("^Avis d'impôt %d%d%d%d sur les revenus.- %d%d%d%d$") then
-    doc.subcategory = "income_tax"
     return doc
   end
 
@@ -152,7 +140,6 @@ local function describe(card)
       "Avis de situation déclarative %s sur les revenus %s du %s",
       notice_year, income_year, long_datetime(d, m, y, hh, mm)
     )
-    doc.subcategory = "income_tax"
     return doc
   end
 
@@ -163,8 +150,6 @@ local function describe(card)
     doc.name = string.format(
       "Déclaration en ligne des revenus %s du %s", income_year, long_datetime(d, m, y, hh, mm)
     )
-    doc.type = "tax_return"
-    doc.subcategory = "income_tax"
     return doc
   end
 
@@ -172,8 +157,6 @@ local function describe(card)
   income_year = title:match("^Déclaration automatique.-%(revenus (%d%d%d%d)%)$")
   if income_year then
     doc.name = "Déclaration automatique des revenus " .. income_year
-    doc.type = "tax_return"
-    doc.subcategory = "income_tax"
     return doc
   end
 
@@ -182,7 +165,6 @@ local function describe(card)
   income_year = title:match("^Impôt sur les revenus (%d%d%d%d) .-avance de réductions et crédits")
   if income_year then
     doc.name = "Avance de réductions et crédits d'impôt sur les revenus " .. income_year
-    doc.subcategory = "income_tax"
     return doc
   end
 
@@ -190,21 +172,15 @@ local function describe(card)
   -- per property, so the property's town goes in the name.
   local local_year = title:match("^Avis de taxes? .-(%d%d%d%d)$")
   if local_year then
-    doc.subcategory = local_tax_subcategory(title)
     if card.town then
       doc.name = title .. " - " .. title_case(card.town)
     end
     return doc
   end
 
-  -- "Lettre de relance taxes foncières ...", "Mise en demeure de payer": no year in the title,
-  -- and both chase an unpaid tax (only the former says which one).
+  -- "Lettre de relance taxes foncières ...", "Mise en demeure de payer": no year in the title.
   if not title:find("%d%d%d%d") then
     doc.name = title .. " - " .. card.year
-  end
-  if title:find("^Lettre de relance") or title:find("^Mise en demeure de payer") then
-    doc.type = "payment_reminder"
-    doc.subcategory = local_tax_subcategory(title)
   end
   return doc
 end
@@ -502,9 +478,6 @@ function M.run(params)
       if download.status == 200 and not download.content_type:find("html", 1, true) then
         fyde.save_document(unique_filename(doc.name), download.body, {
           name = doc.name,
-          type = doc.type,
-          category = "taxes",
-          subcategory = doc.subcategory,
         })
         mark_saved(url)
       else

@@ -69,7 +69,6 @@ local function payslip_documents(row)
     {
       href = row["Fichier"].href,
       name = "Bulletin de paie " .. ISSUER .. " " .. label,
-      type = "payslip",
     },
   }
 end
@@ -88,22 +87,18 @@ local function contract_documents(row)
     {
       href = row["D.U.E"].href,
       name = "Déclaration préalable à l'embauche (URSSAF)" .. of_contract,
-      type = "acknowledgement",
     },
     {
       href = row["Contrat à signer"].href,
       name = contract .. " (à signer)",
-      type = "contract",
     },
     {
       href = row["Contrat"].href,
       name = contract .. " (signé)",
-      type = "contract",
     },
     {
       href = row["Pôle emploi"].href,
       name = "Attestation employeur Pôle emploi" .. of_contract,
-      type = "employment_certificate",
     },
   }
 end
@@ -121,54 +116,41 @@ local function bill_documents(row)
     table.insert(parts, "du " .. row["Période"].text)
   end
   return {
-    { href = row["Facture"].href, name = table.concat(parts, " - "), type = "invoice" },
+    { href = row["Facture"].href, name = table.concat(parts, " - ") },
   }
 end
 
 local function personal_documents(row)
   local title = row["Intitulé"].text
-  local lower = title:lower()
-  local doc_type = "other"
-  if lower:find("^attestation") then
-    doc_type = "employment_certificate"
-  elseif lower:find("^avenant") or lower:find("^contrat") then
-    doc_type = "contract"
-  end
   return {
     {
       href = row["Fichier"].href,
       name = (title ~= "" and title or "Document") .. " - " .. ISSUER,
-      type = doc_type,
     },
   }
 end
 
 -- `documents(row)` maps a `table#scroll` row (cells keyed by column header) to the documents
--- it links; one whose cell has no link (a "-") is skipped. Didaxis is an umbrella company
--- (portage salarial), so everything but the payslips is filed under work/freelance.
+-- it links; one whose cell has no link (a "-") is skipped.
 local SECTIONS = {
   {
     slug = "payslip",
     url = BASE .. "/mon-espace/payslip.php",
-    subcategory = "payslips",
     documents = payslip_documents,
   },
   {
     slug = "employment_contract",
     url = BASE .. "/mon-espace/employment_contract.php",
-    subcategory = "freelance",
     documents = contract_documents,
   },
   {
     slug = "bills",
     url = BASE .. "/mon-espace/bills.php",
-    subcategory = "freelance",
     documents = bill_documents,
   },
   {
     slug = "personal_documents",
     url = BASE .. "/mon-espace/personal_documents.php",
-    subcategory = "freelance",
     documents = personal_documents,
   },
 }
@@ -345,8 +327,6 @@ function M.run(params)
         if download.status == 200 and not download.content_type:find("html", 1, true) then
           fyde.save_document(unique_filename(doc.name), download.body, {
             name = doc.name,
-            type = doc.type,
-            subcategory = section.subcategory,
           })
           mark_saved(url)
         else

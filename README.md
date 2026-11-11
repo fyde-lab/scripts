@@ -42,36 +42,11 @@ listing), all following the shared conventions below; the tables below list them
   `MFA_FAILED` (both raised with `error(code, 0)`, so the message carries nothing else). Any other
   failure (captcha, vendor down, site changed) is a free-form error.
 - **Markers.** `LOGIN_PAGE_FOUND` is logged once the login form/endpoint has been recognised.
-- **Document metadata.** Every `fyde.save_document` call passes a `type` (what kind of paper
-  it is, never the sector: `invoice`/`receipt`/`statement`/`reimbursement_statement`/`payslip`/`contract`/
-  `insurance_certificate`/`insurance_card`/`rights_certificate`/`proof_of_residence`/`rib`/
-  `tax_notice`/`tax_return`/`tax_certificate`/`employment_certificate`/`fee_summary`/`booking`/
-  `medical_document`/`quote`/`id_document`/`civil_status_record`/`letter`/`acknowledgement`/
-  `form`/`payment_schedule`/`mandate`/`terms_and_conditions`/`brochure`/`timesheet`/
-  `inspection_report`/`notarial_deed`/`attestation`/`payment_reminder`/`fine`/`warranty`/
-  `resume`/`minutes`/`diploma`/`other`: the most specific one that fits, `other` last) and the
-  `category`/`subcategory` the document is about, set once per scraper and overridden per
-  document where needed (a bank's IFU is `taxes`/`tax_certificates`). The tree (a `subcategory`
-  alone implies its category):
-
-  | category | subcategories |
-  |---|---|
-  | `housing` | `energy`, `water`, `home_insurance`, `home_services`, `rent`, `property`, `works` |
-  | `telecom` | `mobile`, `internet` (home box / fixed line) |
-  | `money` | `banking`, `savings` (regulated only: Livret A, LDD, LEP, PEL...), `investments` (PEA, securities, life insurance...), `loans`, `gaming` |
-  | `taxes` | `income_tax`, `tax_certificates` (incl. donation tax receipts), `property_tax`, `housing_tax` |
-  | `health` | `health_insurance`, `complementary_health`, `care`, `death_disability_cover` |
-  | `work` | `payslips`, `employment`, `household_employer`, `freelance` (incl. umbrella companies, bar their payslips), `unemployment`, `retirement` |
-  | `family` | `benefits`, `childcare` |
-  | `identity` | `id_documents`, `civil_status` |
-  | `legal` | `inheritance_gifts`, `company`, `justice` |
-  | `transport` | `train`, `flight`, `road`, `ride`, `travel`, `vehicle`, `vehicle_insurance` |
-  | `pets` | `veterinary`, `pet_care`, `pet_insurance`, `pet_supplies` |
-  | `shopping` | `online` (only when no other subcategory fits), `groceries`, `food_delivery`, `electronics`, `home_equipment`, `clothing`, `secondhand` |
-  | `leisure` | `sports`, `events`, `associations` |
-  | `education` | `school`, `higher_education`, `training` |
-  | `subscriptions` | `media`, `cloud_software`, `press` |
-  | `donations` | |
+- **Document metadata.** A script passes `fyde.save_document` only a human-readable `name`
+  (e.g. `{ name = "Facture EDF mars 2025" }`): the file name it saves under is the document's
+  original name. Its type and the folder it's filed in are guessed by the app from its text
+  (the folder by the user's folder descriptions), so scripts never set a type, a category or
+  attributes.
 - **Shared code.** The Lua sandbox has no `require`, so the generic helpers (error contract,
   string/URL utilities, form submission, PDF download and browser polling) ship with the sdk as `fyde.helpers`
   (`../sdk/src/domains/scrapers/host/helpers.lua`); each script aliases the ones it uses
