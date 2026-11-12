@@ -115,9 +115,16 @@ struct PublishArgs {
     #[arg(long)]
     username: String,
 
-    /// Password of the admin account to authenticate the publish as.
-    #[arg(long)]
-    password: String,
+    /// Password of the admin account to authenticate the publish as. Visible
+    /// in the process list and shell history: prefer `--password-stdin`.
+    #[arg(long, required_unless_present = "password_stdin")]
+    password: Option<String>,
+
+    /// Read the admin account's password from the first line of stdin
+    /// instead of `--password` (e.g. `pass show fyde | cargo run -- publish
+    /// --username U --password-stdin`).
+    #[arg(long, conflicts_with = "password")]
+    password_stdin: bool,
 }
 
 /// One scraper's entry in `--secrets`. `parameters` is injected as-is (as a
