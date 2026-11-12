@@ -88,16 +88,34 @@ impl Interceptor for Bearer {
     }
 }
 
+/// The admin password: `--password`, or the first line of stdin (without its
+/// line ending) with `--password-stdin`. clap guarantees exactly one is set.
+fn password(args: &PublishArgs) -> Result<String> {
+    if let Some(password) = &args.password {
+        return Ok(password.clone());
+    }
+    let mut line = String::new();
+    std::io::stdin()
+        .read_line(&mut line)
+        .context("reading the password from stdin")?;
+    let password = line.trim_end_matches(['\n', '\r']);
+    if password.is_empty() {
+        bail!("--password-stdin: no password on stdin");
+    }
+    Ok(password.to_owned())
+}
+
 /// Logs into `args.server` as `args.username`, publishes every scraper, then
 /// logs out whether publishing succeeded or not, so a failed run doesn't
 /// leave a session open against the account's plan limit.
 pub async fn publish(args: PublishArgs) -> Result<()> {
+    let password = password(&args)?;
     let channel = connect(&args.server).await?;
 
     let token = login(
         &mut UsersServiceClient::new(channel.clone()),
         &args.username,
-        &args.password,
+        &password,
     )
     .await
     .with_context(|| format!("logging in as {}", args.username))?;
