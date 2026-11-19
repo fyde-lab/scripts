@@ -22,17 +22,23 @@
       "type": "string",
       "required": true,
       "secret": true
+    },
+    "otp_channel": {
+      "label": "Recevoir le code de vérification par (email ou sms)",
+      "placeholder": "email",
+      "type": "string",
+      "required": true
     }
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-11-19",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
-    "login_ok": "not_tested",
-    "documents_fetched": "not_tested",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
     "antibot_name": "Akamai Bot Manager",
     "antibot_status": "present",
-    "notes": "Bot protection may block the webview"
+    "notes": "Real-credential run on 2026-11-19: login + e-mail code and bill downloads work in the webview; on a restored session (no new login) the bills are listed but every download hangs"
   }
 }
