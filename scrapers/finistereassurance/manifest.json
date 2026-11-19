@@ -1,0 +1,39 @@
+{
+  "name": "finistereassurance",
+  "short_description": "Documents Finistère Assurance",
+  "description": "Se connecte à l'espace sociétaire Finistère Assurance (espace-societaire.finistere-assurance.com) pour récupérer les documents disponibles : attestations, courriers, conditions personnelles, fiches conseil.",
+  "homepage": "https://www.finistere-assurance.bzh",
+  "wreq_emulation": true,
+  "debug_http_dump": false,
+  "follow_redirects": true,
+  "allowed_domains": [
+    "finistere-assurance.bzh",
+    "finistere-assurance.com"
+  ],
+  "parameters": {
+    "username": {
+      "label": "N° de contrat",
+      "placeholder": "1234567801",
+      "type": "string",
+      "required": true
+    },
+    "password": {
+      "label": "Mot de passe",
+      "placeholder": "••••••••",
+      "type": "string",
+      "required": true,
+      "secret": true
+    }
+  },
+  "status": {
+    "state": "verified",
+    "last_updated": "2026-11-19",
+    "login_page_found": "passed",
+    "invalid_credentials_detected": "passed",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
+    "antibot_name": null,
+    "antibot_status": "absent",
+    "notes": "Keycloak login + WebDev portal over plain HTTP; documents downloaded by GET <page>?ALIAS2&ALIAS0=<row>. The session is restored from the last portal page URL (the sdk doesn't persist Keycloak's Path=/realms/societaire/ cookies), so a fresh login is needed once the WebDev session expires."
+  }
+}
