@@ -351,6 +351,14 @@ impl From<ManifestParameter> for ScriptParameter {
             r#type: r#type as i32,
             required: parameter.required,
             secret: parameter.secret,
+            choices: parameter
+                .choices
+                .into_iter()
+                .map(|choice| script_parameter::Choice {
+                    value: choice.value,
+                    label: choice.label,
+                })
+                .collect(),
         }
     }
 }

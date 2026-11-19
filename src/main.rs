@@ -206,10 +206,22 @@ struct ManifestParameter {
     required: bool,
     #[serde(default)]
     secret: bool,
+    /// The only values a `string` parameter accepts, offered by clients as
+    /// a select in this order. Defaults to none (free input) when omitted.
+    #[serde(default)]
+    choices: Vec<ManifestChoice>,
+}
+
+/// One of a [`ManifestParameter`]'s `choices`: the `value` the script's
+/// `run(parameters)` receives, and the `label` the user picks it by.
+#[derive(Deserialize)]
+struct ManifestChoice {
+    value: String,
+    label: String,
 }
 
 /// The kind of value a [`ManifestParameter`] expects.
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 enum ManifestParameterType {
     String,
@@ -681,7 +693,38 @@ fn load_manifest(script_dir: &Path, scraper_name: &str) -> Result<ScraperManifes
             scraper_name
         )
     })?;
-    serde_json::from_str(&text).with_context(|| format!("parsing {} as JSON", path.display()))
+    let manifest: ScraperManifest = serde_json::from_str(&text)
+        .with_context(|| format!("parsing {} as JSON", path.display()))?;
+    check_parameter_choices(&manifest.parameters)
+        .with_context(|| format!("checking {}'s parameters", path.display()))?;
+    Ok(manifest)
+}
+
+/// Refuses `choices` a client couldn't offer as a select: on a parameter
+/// that isn't a `string`, or with a blank or repeated value or a blank
+/// label.
+fn check_parameter_choices(parameters: &HashMap<String, ManifestParameter>) -> Result<()> {
+    for (key, parameter) in parameters {
+        if parameter.choices.is_empty() {
+            continue;
+        }
+        if parameter.parameter_type != ManifestParameterType::String {
+            anyhow::bail!("parameter {key:?} has choices but isn't a string");
+        }
+        let mut seen = std::collections::HashSet::new();
+        for choice in &parameter.choices {
+            if choice.value.trim().is_empty() || choice.label.trim().is_empty() {
+                anyhow::bail!("parameter {key:?} has a choice with a blank value or label");
+            }
+            if !seen.insert(choice.value.as_str()) {
+                anyhow::bail!(
+                    "parameter {key:?} offers the choice {:?} twice",
+                    choice.value
+                );
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Prints `fyde.progress.step`/`fyde.progress.update` calls to the
@@ -706,4 +749,64 @@ fn ask(question: String) -> String {
     let _ = std::io::stdin().read_line(&mut answer);
 
     answer.trim().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parameters(json: serde_json::Value) -> HashMap<String, ManifestParameter> {
+        serde_json::from_value(json).unwrap()
+    }
+
+    #[test]
+    fn string_choices_with_distinct_values_pass() {
+        let parameters = parameters(serde_json::json!({
+            "otp_channel": {"label": "Canal", "type": "string", "choices": [
+                {"value": "email", "label": "E-mail"},
+                {"value": "sms", "label": "SMS"},
+            ]},
+            "username": {"label": "Identifiant", "type": "string"},
+        }));
+
+        check_parameter_choices(&parameters).unwrap();
+    }
+
+    #[test]
+    fn choices_on_a_non_string_parameter_fail() {
+        let parameters = parameters(serde_json::json!({
+            "retries": {"label": "Essais", "type": "number", "choices": [
+                {"value": "1", "label": "Un"},
+            ]},
+        }));
+
+        assert!(check_parameter_choices(&parameters).is_err());
+    }
+
+    #[test]
+    fn a_repeated_or_blank_choice_fails() {
+        for choices in [
+            serde_json::json!([{"value": "sms", "label": "SMS"}, {"value": "sms", "label": "Texto"}]),
+            serde_json::json!([{"value": " ", "label": "Rien"}]),
+            serde_json::json!([{"value": "sms", "label": ""}]),
+        ] {
+            let parameters = parameters(serde_json::json!({
+                "otp_channel": {"label": "Canal", "type": "string", "choices": choices},
+            }));
+
+            assert!(check_parameter_choices(&parameters).is_err(), "{choices}");
+        }
+    }
+
+    #[test]
+    fn every_scraper_manifest_loads() {
+        let scrapers = Path::new(env!("CARGO_MANIFEST_DIR")).join("scrapers");
+        for entry in std::fs::read_dir(&scrapers).unwrap() {
+            let dir = entry.unwrap().path();
+            if dir.join("manifest.json").is_file() {
+                let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+                load_manifest(&dir, &name).unwrap_or_else(|err| panic!("{name}: {err:#}"));
+            }
+        }
+    }
 }

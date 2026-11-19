@@ -86,7 +86,10 @@ Committed next to `script.lua` (and `logo.png`). Fields (struct `ScraperManifest
   list allows nothing), so every scraper must list its
   real sites, including third-party ones the login needs (e.g. `challenges.cloudflare.com`).
 - `parameters` — what the user must supply (`label`, `placeholder`, `type`, `required`,
-  `secret`), published with the script; `login_smoke.sh` builds fake credentials from it.
+  `secret`, and for a `string` optionally `choices`: `[{"value", "label"}]`, the only values it
+  accepts, which clients offer as a select), published with the script; `login_smoke.sh` builds
+  fake credentials from it (a parameter's first choice, if it has some). Loading a manifest
+  refuses choices on a non-string or with a blank or repeated value.
 - `status` — `state` (`verified`/`broken`/`blocked`/`wip`), `last_updated`, the four checks
   (`login_page_found`, `invalid_credentials_detected`, `login_ok`, `documents_fetched`:
   `passed`/`failed`/`not_tested`/`not_applicable`), `antibot_name`/`antibot_status`, `notes`.

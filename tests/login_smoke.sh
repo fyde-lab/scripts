@@ -38,7 +38,9 @@ manifest = json.load(open(f"scrapers/{name}/manifest.json"))
 params = {}
 for key, spec in (manifest.get("parameters") or {"username": {}, "password": {}}).items():
     placeholder = str(spec.get("placeholder", ""))
-    if spec.get("secret") or "•" in placeholder:
+    if spec.get("choices"):
+        params[key] = spec["choices"][0]["value"]
+    elif spec.get("secret") or "•" in placeholder:
         params[key] = "fyde-smoke-Wrong-Passw0rd"
     elif placeholder.isdigit():
         params[key] = "1" * len(placeholder)
