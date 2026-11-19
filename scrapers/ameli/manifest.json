@@ -6,6 +6,7 @@
   "wreq_emulation": false,
   "debug_http_dump": true,
   "follow_redirects": false,
+  "uses_browser": true,
   "allowed_domains": ["ameli.fr"],
   "parameters": {
     "identifiant": {

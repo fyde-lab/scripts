@@ -113,7 +113,7 @@ too, is a hard wall — stop and report it rather than building further steps be
 Create `scrapers/<name>/manifest.json` per this repo's `CLAUDE.md` (copy a recent one, e.g.
 `scrapers/zooplus/manifest.json`, as a template): a `{"name", "description",
 "short_description", "homepage", "wreq_emulation", "debug_http_dump", "follow_redirects",
-"allowed_domains", "parameters", "status"}` object. Add a `logo.png` next to it if the user
+"uses_browser", "allowed_domains", "parameters", "status"}` object. Add a `logo.png` next to it if the user
 provides one (`publish` sends it as the banner).
 
 - `status` — `{"state": "wip", "last_updated", "login_page_found",
@@ -134,6 +134,9 @@ provides one (`publish` sends it as the banner).
   which forces it on for every run without touching this file.
 - `follow_redirects` — leave `true` unless the HAR shows the script needs to inspect a redirect
   itself (e.g. a `Location` header) rather than being carried straight to its target.
+- `uses_browser` — `true` exactly when the script drives `fyde.browser`, directly or through a
+  browser helper (`open_and_wait`, `wait_state`, `page_html`, ...); `cargo run -- check` fails
+  otherwise, so update it whenever the script starts or stops using the browser.
 - `allowed_domains` — set explicitly from every host you actually saw requests hit in the HAR
   (e.g. `["impots.gouv.fr"]` covering both `cfspart.impots.gouv.fr` and
   `cfspart-idp.impots.gouv.fr`), including third-party hosts the login needs (an SSO domain,

@@ -9,6 +9,7 @@ use fyde_sdk::{OnScraperProgress, OnScraperQuestion, ProgressEvent, init_dev_scr
 use serde::Deserialize;
 use serde_json::Value;
 
+mod browser_usage;
 mod publish;
 
 /// Runs, or publishes to a fyde server, the Lua scraper scripts under
@@ -38,8 +39,9 @@ enum Command {
     /// Lua 5.4 stdlib `../sdk/src/domains/scrapers/service.rs`'s
     /// `sandboxed_lua` uses, without calling `run` - this only catches Lua
     /// syntax errors and confirms each script returns a table with a `run`
-    /// function, with no network calls or `--secrets` needed, so it's safe
-    /// to run in CI.
+    /// function - and checks each `manifest.json`'s `uses_browser` matches
+    /// whether its script drives `fyde.browser`, with no network calls or
+    /// `--secrets` needed, so it's safe to run in CI.
     Check,
 
     /// Lists every scraper under `scrapers/` (every directory containing a
@@ -182,6 +184,14 @@ struct ScraperManifest {
     /// site(s) it talks to.
     #[serde(default)]
     allowed_domains: Vec<String>,
+    /// Whether the script drives the embedded browser (`fyde.browser`,
+    /// directly or through a `fyde.helpers` function built on it), sent by
+    /// `publish` so a client can start the browser while setting a run up
+    /// instead of on the script's first `fyde.browser` call. Defaults to
+    /// `false` when omitted; `check` fails a manifest whose value doesn't
+    /// match its `script.lua` (see `browser_usage`).
+    #[serde(default)]
+    uses_browser: bool,
     /// What the script needs from the user before it can run (e.g. a login
     /// username/password), keyed by the name `run(parameters)` reads it
     /// back under - published with the script, so a client can ask for
@@ -405,20 +415,37 @@ async fn run(args: RunArgs) -> Result<()> {
     Ok(())
 }
 
-/// Loads every scraper's `script.lua` and reports any that fail to parse or
-/// don't return a table with a `run` function, failing the process (non-zero
-/// exit) if any do.
+/// Loads every scraper's `script.lua` and reports any that fail to parse,
+/// don't return a table with a `run` function, or whose manifest's
+/// `uses_browser` doesn't match whether it drives `fyde.browser`, failing
+/// the process (non-zero exit) if any do.
 fn check() -> Result<()> {
     let mut failed = Vec::new();
+    let browser_helpers = browser_usage::browser_helpers(fyde_sdk::SCRAPER_HELPERS_LUA);
 
     for scraper_name in list_scraper_names()? {
-        let script_path = PathBuf::from("scrapers")
-            .join(&scraper_name)
-            .join("script.lua");
+        let script_dir = PathBuf::from("scrapers").join(&scraper_name);
+        let script_path = script_dir.join("script.lua");
         let script = std::fs::read_to_string(&script_path)
             .with_context(|| format!("reading Lua script {}", script_path.display()))?;
+        let manifest = load_manifest(&script_dir, &scraper_name)?;
 
-        match check_script(&scraper_name, &script) {
+        let checked = check_script(&scraper_name, &script).and_then(|()| {
+            let uses_browser = browser_usage::uses_browser(&script, &browser_helpers);
+            if manifest.uses_browser != uses_browser {
+                anyhow::bail!(
+                    "manifest.json has \"uses_browser\": {}, but the script {} fyde.browser",
+                    manifest.uses_browser,
+                    if uses_browser {
+                        "drives"
+                    } else {
+                        "never drives"
+                    }
+                );
+            }
+            Ok(())
+        });
+        match checked {
             Ok(()) => tracing::info!("{scraper_name}: ok"),
             Err(err) => {
                 tracing::error!("{scraper_name}: {err:#}");

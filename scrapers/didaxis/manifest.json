@@ -4,6 +4,7 @@
   "description": "Se connecte au portail salarié Eolys by Didaxis (eolys.didaxis.fr) et récupère les bulletins de paie et autres documents personnels publiés pour les consultants indépendants employés via le dispositif de portage salarial de Didaxis.",
   "homepage": "https://www.didaxis.fr",
   "wreq_emulation": true,
+  "uses_browser": false,
   "allowed_domains": ["didaxis.fr"],
   "parameters": {
     "username": {
