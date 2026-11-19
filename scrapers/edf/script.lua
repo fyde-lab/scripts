@@ -1,74 +1,172 @@
 -- Scraper for EDF's customer area (particulier.edf.fr): downloads the electricity bills.
 --
--- Drives `fyde.browser`. The EDF login (`.auth` pages) is two-step: `#email` then
--- `#username-next-button`, then `#password2-password-field` and `#password2-next-button`; a
--- `.field-container--error` after the password means bad credentials, and `.auth #title-hotp3`
--- an e-mail/SMS one-time code (the original implementation stopped with OTP_NEEDED; here the code is asked and
--- typed in, a refused code being MFA_FAILED). Logged in, the customer area links to
--- `factures-et-paiements.html`, whose `#facture`/`#factureSelection` view lists the bills; the
--- original implementation read them from intercepted API answers, this port clicks their download controls.
--- EDF also runs bot protection, which may block the embedded webview (unconfirmed).
--- Unverified (see README.md).
+-- Drives `fyde.browser` (Akamai Bot Manager; the plain HTTP client isn't an option). Login is a
+-- ForgeRock/OpenAM XUI journey on espace-client.edf.fr: `#email` then `#username-next-button`,
+-- then `#password2-password-field` and `#password2-next-button`; a `.field-container--error`
+-- after either step means bad credentials. A new device then gets a one-time code:
+-- HOTPcust3 (`#title-hotp3`) lists the account's e-mail/phone as radios whose labels hold the
+-- masked contact (an e-mail one contains "@") - the `otp_channel` parameter picks one - and
+-- `#hotpcust3-next-button` sends it; HOTPcust4 takes the code in `#code-seizure__field` and
+-- `#hotpcust4-next-button`, a refused/expired code or the send limit being MFA_FAILED
+-- (confirmed from a 2026-11 HAR). Every step submits through a hidden OpenAM form: see
+-- `fill_step`. Logged in, `mes-documents.html#/factures` is an Angular view listing the bills
+-- (`li.edoc-invoice_item`, one `#factureSelection` option per year, a row's date having no
+-- year); each row is clicked and its PDF captured through the webview (confirmed 2026-11-19).
+-- BROKEN on a restored session: the session is recognised (no second login) and the bills are
+-- listed, but each row's `getBillPDF` GET (`/services/rest/document/getDocumentGetXByData`)
+-- never answers and the row stays on "Téléchargement..." - only a run that just logged in
+-- downloads. Entering via `sasServlet?processus=TDB` instead of the dashboard didn't help.
 
 local M = {}
 
 local BASE = "https://particulier.edf.fr"
 local HOME_URL = BASE .. "/fr/accueil/espace-client/tableau-de-bord.html"
-local BILLS_URL = BASE .. "/fr/accueil/espace-client/factures-et-paiements.html"
+local BILLS_URL = BASE .. "/fr/accueil/espace-client/mes-documents.html#/factures"
 
 local helpers = fyde.helpers
 local INVALID_CREDENTIALS = helpers.INVALID_CREDENTIALS
 local MFA_FAILED = helpers.MFA_FAILED
 local fail = helpers.fail
 local trim = helpers.trim
-local sanitize = helpers.sanitize
 local ask_code = helpers.ask_code
 local sleep = helpers.sleep
 local page_html = helpers.page_html
-local present = helpers.present
 local page_text = helpers.page_text
+local present = helpers.present
 local wait_state = helpers.wait_state
 local open_and_wait = helpers.open_and_wait
-local fill_first = helpers.fill_first
 local click_first = helpers.click_first
 local browser_save = helpers.browser_save
+local already_saved = helpers.already_saved
+local mark_saved = helpers.mark_saved
 
 local LOGGED_IN = { "logged_in", selector = "a.accessPage[href*='factures-et-paiements.html'], a[href*='moduleopenidc.html?logout'], .timeline-header__download" }
+local OTP_CHOICE = { "otp_choice", selector = ".auth #title-hotp3" }
+local OTP_CODE = { "otp_code", selector = "#code-seizure__field" }
+local BAD = { "bad", selector = ".field-container--error" }
+
+-- "email" or "sms" (a few aliases accepted), from the `otp_channel` parameter.
+local function otp_channel(params)
+  local channel = trim(params.otp_channel or ""):lower()
+  if channel == "email" or channel == "e-mail" or channel == "mail" then
+    return "email"
+  end
+  if channel == "sms" or channel == "phone" or channel == "telephone" or channel == "téléphone" then
+    return "sms"
+  end
+  error("EDF: the otp_channel parameter must be \"email\" or \"sms\", got \"" .. tostring(params.otp_channel) .. "\"")
+end
+
+-- Each XUI step's visible field is copied by the page's JS into the hidden OpenAM `#idToken1`
+-- (with jQuery `.val()`, no event) before it clicks the hidden `#idToken3_0` submit - which
+-- XUI's ValidatorsManager keeps `disabled` until `#idToken1` validates on a keyup/change. A
+-- real user's keystrokes don't reach it either; filling it ourselves fires that `change`.
+local function fill_step(selector, value)
+  fyde.browser:fill(selector, value)
+  fyde.browser:fill("#idToken1", value)
+end
+
+-- HOTPcust3: picks the radio matching `channel` and sends the code.
+local function send_code(channel)
+  if wait_state({ { "choices", selector = ".atomx-group-container label[for]" } }, 15000) ~= "choices" then
+    fail(MFA_FAILED, "EDF verification page shows no contact to send the code to: " .. page_text():sub(1, 200))
+  end
+  local offered = {}
+  for _, label in ipairs(fyde.html.select(page_html(), ".atomx-group-container label[for]")) do
+    local is_email = label.text:find("@", 1, true) ~= nil
+    offered[#offered + 1] = trim(label.text)
+    if is_email == (channel == "email") then
+      fyde.browser:click("label[for='" .. label.attrs["for"] .. "']")
+      fyde.log.info("sending the EDF verification code by " .. channel)
+      fyde.browser:click("#hotpcust3-next-button")
+      return
+    end
+  end
+  fail(MFA_FAILED, "EDF offers no " .. channel .. " contact for the code (offered: " .. table.concat(offered, ", ") .. ")")
+end
+
+-- HOTPcust4: asks for the code and submits it.
+local function enter_code()
+  fyde.progress.step("waiting_for_verification_code")
+  local code = ask_code("Code de vérification EDF")
+  fill_step("#code-seizure__field", code)
+  fyde.browser:click("#hotpcust4-next-button")
+  local state = wait_state({
+    LOGGED_IN,
+    BAD,
+    { "expired", selector = "#msgError3:not(.hide)" },
+    { "locked", selector = "#max-tentative:not(.hide)" },
+  }, 45000)
+  if state ~= "logged_in" then
+    fail(MFA_FAILED, "EDF refused the code (" .. tostring(state) .. ")")
+  end
+end
 
 local function login(params)
+  local channel = otp_channel(params)
   fyde.progress.step("logging_in")
   if wait_state({ { "email", selector = ".auth #email, #email" } }, 30000) ~= "email" then
     error("EDF login form not found (bot protection?)")
   end
   fyde.log.info("LOGIN_PAGE_FOUND")
-  fyde.browser:fill("#email", params.username)
+  -- The XUI form is in the DOM before its JS is wired up: a click that early does nothing.
+  sleep(3000)
+  if present("#popin_tc_privacy_button") then
+    fyde.browser:click("#popin_tc_privacy_button") -- cookie popin: "Continuer sans accepter"
+  end
+  fill_step("#email", params.username)
+  local after_email = { { "password", selector = "#password2-password-field" }, OTP_CHOICE, BAD }
   click_first({ "#username-next-button > span", "#username-next-button" })
-  local state = wait_state({
-    { "password", selector = "#password2-password-field" },
-    { "otp", selector = ".auth #title-hotp3" },
-    { "bad", selector = ".field-container--error" },
-  }, 30000)
+  local state = wait_state(after_email, 10000)
+  if not state and present("#email") then
+    click_first({ "#username-next-button > span", "#username-next-button" })
+    state = wait_state(after_email, 30000)
+  end
   if state == "bad" then
     fail(INVALID_CREDENTIALS, "unknown e-mail")
   end
   if state == "password" then
-    fyde.browser:fill("#password2-password-field", params.password)
+    fill_step("#password2-password-field", params.password)
     click_first({ "#password2-next-button > span", "#password2-next-button" })
-    state = wait_state({ LOGGED_IN, { "otp", selector = ".auth #title-hotp3" }, { "bad", selector = ".field-container--error" } }, 45000)
+    state = wait_state({ LOGGED_IN, OTP_CHOICE, OTP_CODE, BAD }, 45000)
     if state == "bad" then
       fail(INVALID_CREDENTIALS)
     end
   end
-  if state == "otp" then
-    fill_first({ "input[autocomplete='one-time-code']", ".auth input[type='text']", ".auth input[type='tel']" }, ask_code("Code de vérification EDF"))
-    click_first({ "button[type='submit']", ".auth button" })
-    state = wait_state({ LOGGED_IN, { "bad", selector = ".field-container--error" } }, 45000)
-    if state ~= "logged_in" then
-      fail(MFA_FAILED, page_text():sub(1, 200))
+  if state == "otp_choice" then
+    send_code(channel)
+    state = wait_state({ OTP_CODE, { "locked", selector = ".atomx-notification--error:not(.hide)" } }, 30000)
+    if state ~= "otp_code" then
+      fail(MFA_FAILED, "EDF did not send the code: " .. page_text():sub(1, 200))
     end
+  end
+  if state == "otp_code" then
+    enter_code()
   elseif state ~= "logged_in" then
     error("EDF login did not complete - page says: " .. page_text():sub(1, 300))
   end
+end
+
+-- Saves every bill listed for the currently selected `year` (a row's date has no year: "24 Mars").
+local function save_listed_bills(year)
+  local html = page_html()
+  local saved = 0
+  for index, item in ipairs(fyde.html.select(html, "li.edoc-invoice_item")) do
+    local kind = fyde.html.select(item.html, ".sublabel")[1]
+    local date = fyde.html.select(item.html, ".label")[1]
+    local amount = fyde.html.select(item.html, ".price")[1]
+    kind = kind and trim(kind.text) or "Facture"
+    date = (date and trim(date.text) or tostring(index)) .. (year ~= "" and (" " .. year) or "")
+    local key = "edf:" .. kind .. ":" .. date .. ":" .. (amount and trim(amount.text) or "")
+    if not already_saved(key) then
+      local name = kind .. " EDF " .. date
+      if browser_save("li.edoc-invoice_item:nth-of-type(" .. index .. ")", name .. ".pdf", { name = name }) then
+        mark_saved(key)
+        saved = saved + 1
+      end
+    end
+  end
+  return saved
 end
 
 function M.run(params)
@@ -79,21 +177,27 @@ function M.run(params)
     login(params)
   end
 
+  fyde.progress.step("listing_documents")
+  if open_and_wait(BILLS_URL, { { "bills", selector = "li.edoc-invoice_item" } }, 45000) ~= "bills" then
+    fyde.log.warn("no EDF bill listed - page says: " .. page_text():sub(1, 300))
+    fyde.progress.step("done")
+    return
+  end
+  -- One option per year, the first (selected on load) being the latest.
+  local years = {}
+  for _, option in ipairs(fyde.html.select(page_html(), "#factureSelection option")) do
+    years[#years + 1] = { value = option.attrs.value, label = (option.text .. " " .. (option.attrs.value or "")):match("%d%d%d%d") or "" }
+  end
+
   fyde.progress.step("downloading_documents")
-  open_and_wait(BILLS_URL, { { "bills", selector = "#facture, #factureSelection" } }, 45000)
-  if present("#facture") then
-    fyde.browser:click("#facture")
+  local saved = save_listed_bills(years[1] and years[1].label or "")
+  for i = 2, #years do
+    fyde.browser:fill("#factureSelection", years[i].value)
     sleep(3000)
+    wait_state({ { "bills", selector = "li.edoc-invoice_item" } }, 15000)
+    saved = saved + save_listed_bills(years[i].label)
   end
-  local count = 0
-  for _, control in ipairs(fyde.html.select(page_html(), "a[href*='.pdf'], a[download], button[id*='telecharg'], a[id*='telecharg']")) do
-    count = count + 1
-    local selector = control.attrs.href and ("a[href='" .. control.attrs.href .. "']") or ("#" .. control.attrs.id)
-    local label = trim(control.text) ~= "" and trim(control.text) or tostring(count)
-    browser_save(selector, "EDF_facture_" .. sanitize(label) .. ".pdf", {
-      name = "Facture EDF " .. label,
-    })
-  end
+  fyde.log.info("saved " .. saved .. " new EDF bill(s)")
   fyde.progress.step("done")
 end
 
