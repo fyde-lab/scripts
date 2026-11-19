@@ -24,13 +24,24 @@
 -- it as a manual `Cookie` header is NOT an option: wreq skips the jar for any request that
 -- already carries one, dropping the session cookies.
 --
--- **Confirmed against a real account:** login (no SMS/app strong-authentication step was asked
--- for; it may still be on another device/IP), session reuse on the next run (the dashboard's
+-- **Strong authentication (/securisation).** BoursoBank sometimes sends a login to
+-- /securisation instead of the dashboard, and every page of that half-authenticated session
+-- (restored on later runs) redirects there too. Seen live in the app (2026-11-18); a fresh
+-- login from the CLI on the same machine the next day wasn't asked, so it's likely the
+-- periodic DSP2 re-authentication rather than a per-device one. (A normal login also passes
+-- through /securisation, which then redirects on to the dashboard: only a *final* URL there
+-- means a challenge - see `on_securisation`.) That page also has the logout
+-- link, so `is_logged_in` rules it out explicitly - before that, such runs "succeeded" with
+-- 0 documents. `strong_authentication` answers it the way woob does (SMS/email code or app
+-- validation over api.boursobank.com, then /securisation/validation); ported from woob, NOT yet
+-- confirmed against the live site.
+--
+-- **Confirmed against a real account:** login, session reuse on the next run (the dashboard's
 -- `/se-deconnecter` link is the logged-in marker), and documents from the four sections
 -- doc-downloaders/scrapers/boursorama scrapes (see SECTIONS): statements/contracts
 -- (/documents/releves, "load more" pagination), other banks' documents in the coffre-fort
 -- (numbered ?page=N), tax documents (/documents/ifu, one request per fiscal year) and RIBs
--- (/documents/compte-bancaire). Every run re-downloads everything listed.
+-- (/documents/compte-bancaire). Documents a previous run saved are skipped by URL.
 --
 -- Every capability this script uses comes from the `fyde` host table, implemented by
 -- fyde-sdk's scrapers domain (see ../sdk/src/domains/scrapers/host/*.rs).
@@ -38,6 +49,8 @@
 local M = {}
 
 local helpers = fyde.helpers
+local fail = helpers.fail
+local ask_code = helpers.ask_code
 local already_saved = helpers.already_saved
 local mark_saved = helpers.mark_saved
 
@@ -45,6 +58,12 @@ local BASE = "https://clients.boursobank.com"
 local URL_LOGIN = BASE .. "/connexion/saisie-mot-de-passe"
 local URL_KEYBOARD = BASE .. "/connexion/clavier-virtuel"
 local URL_DASHBOARD = BASE .. "/"
+local URL_SECURISATION_VALIDATION = BASE .. "/securisation/validation"
+local API_BASE = "https://api.boursobank.com/services/api/v1.7"
+-- woob's limit too: BoursoBank may chain two challenges (e.g. SMS then email), never more.
+local MAX_STRONG_AUTH_ROUNDS = 2
+-- How many times the user is asked to confirm an app validation before giving up.
+local MAX_APP_VALIDATION_CHECKS = 5
 -- Safety cap on pages walked per section (20-48 rows each).
 local MAX_PAGES = 50
 
@@ -62,8 +81,17 @@ local KEYPAD_DIGITS = {
   ["PHN2ZyBlbmFibGUtYmFja2dyb3VuZD0ibmV3IDAgMCA0MiA0MiIgdmlld0JveD0iMCAwIDQyIDQyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGQ9Im0yMS41IDZjNC42IDAgNi40IDQuOCA2LjQgOC45cy0xLjggOC45LTYuNCA4LjljLTQuNyAwLTYuNC00LjgtNi40LTguOXMxLjgtOC45IDYuNC04Ljl6bTAgMS40Yy0zLjYgMC00LjggNC00LjggNy42IDAgMy41IDEuMiA3LjYgNC44IDcuNnM0LjgtNCA0LjgtNy42LTEuMi03LjYtNC44LTcuNnoiIGZpbGw9IiMwMDM4ODMiLz48L3N2Zz4="] = 0,
 }
 
-local function is_logged_in(html)
-  return html:find('href="/se-deconnecter"', 1, true) ~= nil
+--- Whether `resp` landed on the strong-authentication step BoursoBank puts a session from a
+--- device it doesn't know yet through (a redirect to /securisation, after login or from any
+--- page of a restored session; /securisation/validation is part of the same step).
+local function on_securisation(resp)
+  local path = resp.url:match("^https?://[^/]+(/[^?#]*)") or ""
+  return path == "/securisation" or path:sub(1, #"/securisation/") == "/securisation/"
+end
+
+--- `/securisation` also has the logout link: a session stuck there isn't logged in.
+local function is_logged_in(resp)
+  return not on_securisation(resp) and resp.body:find('href="/se-deconnecter"', 1, true) ~= nil
 end
 
 --- woob sets this before its first request; the site appears to gate the new boursobank.com
@@ -89,6 +117,10 @@ local function with_brs_mit(url)
     error("still served the __brs_mit stub after setting the cookie")
   end
   return resp
+end
+
+local function html_unescape(text)
+  return (text:gsub("&amp;", "&"))
 end
 
 local function first_attr(html, selector, attr)
@@ -175,6 +207,165 @@ local function login(username, password)
   return fyde.http.post_form(URL_LOGIN, form)
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Strong authentication (/securisation), mirroring woob's boursorama module
+-- (BoursoramaBrowser.handle_authentication / trigger_twofa / check_twofa_status /
+-- validate_twofa, AuthenticationPage): the page's `data-strong-authentication-payload`
+-- attribute describes the challenge, BRS_CONFIG carries the API bearer and user hash, and the
+-- challenge runs over api.boursobank.com before the page's form token validates it.
+-- ---------------------------------------------------------------------------------------------
+
+local function decode_json(text)
+  local ok, value = pcall(fyde.json.decode, text or "")
+  return ok and value or nil
+end
+
+--- What the strong-authentication page at `page` asks for, or nil if it carries no challenge.
+local function parse_challenge(page)
+  local holder = fyde.html.select(page.body, "[data-strong-authentication-payload]")[1]
+  if not holder then
+    return nil
+  end
+  local raw = holder.attrs["data-strong-authentication-payload"] or ""
+  -- The start URL template is a JSON string in the payload, its slashes possibly escaped
+  -- ("\/_user_\/_{userHash}_\/session\/challenge\/startsms\/{resourceId}").
+  local kind, otp_type = raw:match("session\\?/(%a+)\\?/start(%w+)\\?/{resourceId}")
+  local resource_id = raw:match('resourceId"%s*:%s*"(%d+)')
+  local payload = decode_json(raw)
+  local form_state
+  local first = payload and payload.challenges and payload.challenges[1]
+  local check = first and first.parameters and first.parameters.formScreen
+    and first.parameters.formScreen.actions and first.parameters.formScreen.actions.check
+  if check and check.api and check.api.params then
+    form_state = check.api.params.formState
+  end
+  local config = decode_json(page.body:match("BRS_CONFIG%s*=%s*(%b{})"))
+  local missing = {}
+  if not kind then table.insert(missing, "start URL") end
+  if not resource_id then table.insert(missing, "resourceId") end
+  if form_state == nil then table.insert(missing, "formState") end
+  if not (config and config.DEFAULT_API_BEARER and config.USER_HASH) then
+    table.insert(missing, "BRS_CONFIG bearer/user hash")
+  end
+  local form_token = first_attr(page.body, "input#form__token", "value")
+  if not form_token then table.insert(missing, "form[_token]") end
+  if #missing > 0 then
+    error("strong-authentication page (" .. page.url .. ") is missing: " .. table.concat(missing, ", "))
+  end
+  return {
+    kind = kind, -- "challenge" or "otp"
+    otp_type = otp_type, -- "sms", "email" or "webtoapp"
+    resource_id = resource_id,
+    form_state = form_state,
+    form_token = form_token,
+    bearer = config.DEFAULT_API_BEARER,
+    user_hash = config.USER_HASH,
+    skippable = raw:find("Ignorer", 1, true) ~= nil,
+  }
+end
+
+--- POSTs `operation` ("start" or "check") of `challenge` to the API, with `token` (the code the
+--- user received) if given. Returns the HTTP status and the decoded JSON body (or nil).
+local function challenge_api(challenge, operation, token)
+  local url = string.format("%s/_user_/_%s_/session/%s/%s%s/%s", API_BASE, challenge.user_hash,
+    challenge.kind, operation, challenge.otp_type, challenge.resource_id)
+  local body = { formState = challenge.form_state }
+  if token then
+    body.token = token
+  end
+  local resp = fyde.http.post_json(url, body, {
+    ["Authorization"] = "Bearer " .. challenge.bearer,
+    ["x-referer-feature-id"] = "_._.sca",
+  })
+  return resp.status, decode_json(resp.body)
+end
+
+local function api_error(json)
+  local err = json and json.error
+  return type(err) == "table" and err.message or nil
+end
+
+--- Sends the code (or app notification) `challenge` asks for and waits until the user has
+--- answered it.
+local function run_challenge(challenge)
+  fyde.log.info("strong authentication: " .. challenge.otp_type .. " (" .. challenge.kind .. ")")
+  local status, json = challenge_api(challenge, "start")
+  if status >= 400 then
+    error(string.format("could not start the %s strong authentication (HTTP %d: %s)",
+      challenge.otp_type, status, api_error(json) or "no message"))
+  end
+  fyde.progress.step("waiting_for_verification_code")
+
+  if challenge.otp_type == "webtoapp" then
+    -- Validated on the phone: there's no code to type, so the user tells us when it's done.
+    for _ = 1, MAX_APP_VALIDATION_CHECKS do
+      local ok = pcall(fyde.input.ask,
+        "Validez la connexion dans l'application BoursoBank, puis confirmez ici")
+      if not ok then
+        fail("MFA_FAILED", "the BoursoBank app validation was not confirmed")
+      end
+      status, json = challenge_api(challenge, "check")
+      local message = api_error(json)
+      if status >= 400 and message then
+        -- "La demande n'a pas abouti ou a été annulée": refused or expired on the phone.
+        fail("MFA_FAILED", "BoursoBank app validation failed: " .. message)
+      elseif json and json.success then
+        return
+      elseif json and json.qrcode then
+        error("BoursoBank asks for a QR code validation, which this script doesn't support")
+      end
+      fyde.log.info("the BoursoBank app validation is not done yet")
+    end
+    fail("MFA_FAILED", "the BoursoBank app validation was never completed")
+  end
+
+  local question = challenge.otp_type == "email" and "Code BoursoBank reçu par e-mail"
+    or "Code BoursoBank reçu par SMS"
+  status, json = challenge_api(challenge, "check", ask_code(question))
+  if status >= 400 then
+    -- "Le code d'authentification est incorrect" for a wrong code.
+    fail("MFA_FAILED", string.format("BoursoBank refused the code (HTTP %d: %s)", status,
+      api_error(json) or "no message"))
+  end
+end
+
+--- Takes a session stuck on /securisation (`page`) through the strong authentication, returning
+--- the logged-in dashboard.
+local function strong_authentication(page)
+  for _ = 1, MAX_STRONG_AUTH_ROUNDS do
+    if not fyde.html.select(page.body, "[data-strong-authentication-payload]")[1] then
+      local link = first_attr(page.body, 'a[href*="validation"]', "href")
+      if link then
+        page = fyde.http.get(link:sub(1, 1) == "/" and BASE .. html_unescape(link) or html_unescape(link))
+      end
+    end
+    local challenge = parse_challenge(page)
+    if not challenge then
+      error("strong-authentication page has no challenge to answer (" .. page.url .. ")")
+    end
+    if challenge.skippable then
+      -- The periodic (90-day) re-authentication can be put off, as woob does.
+      local home = fyde.http.get(URL_DASHBOARD)
+      if is_logged_in(home) then
+        fyde.log.info("skipped the optional strong authentication")
+        return home
+      end
+    end
+    run_challenge(challenge)
+    local resp = fyde.http.post_form(URL_SECURISATION_VALIDATION, { ["form[_token]"] = challenge.form_token })
+    -- Validated, unless BoursoBank chains another challenge (back on /securisation).
+    page = (on_securisation(resp) and fyde.html.select(resp.body, "[data-strong-authentication-payload]")[1])
+      and resp or fyde.http.get(URL_DASHBOARD)
+    if not on_securisation(page) then
+      if not is_logged_in(page) then
+        error("not logged in after the strong authentication (landed on " .. page.url .. ")")
+      end
+      return page
+    end
+  end
+  error("BoursoBank asked for more than " .. MAX_STRONG_AUTH_ROUNDS .. " strong authentications in a row")
+end
+
 local function trim(text)
   return (text:gsub("%s+", " "):match("^%s*(.-)%s*$"))
 end
@@ -190,10 +381,6 @@ local function sanitize(name)
     name = "document"
   end
   return name
-end
-
-local function html_unescape(text)
-  return (text:gsub("&amp;", "&"))
 end
 
 --- Parses the document rows of one page of a /documents/* table. The four sections use three
@@ -291,7 +478,10 @@ local function list_section(section)
   -- are bare fragments.
   local function add_page(url, check_login)
     local resp = fyde.http.get(url)
-    if check_login and not is_logged_in(resp.body) then
+    if on_securisation(resp) then
+      error(section.slug .. ": redirected to the strong-authentication step (" .. resp.url .. ")")
+    end
+    if check_login and not is_logged_in(resp) then
       error(section.slug .. ": page is not logged in (landed on " .. resp.url .. ")")
     end
     local added = 0
@@ -379,17 +569,24 @@ function M.run(params)
   fyde.progress.step("checking_session")
   set_domain_migration_cookie()
   local home = with_brs_mit(URL_DASHBOARD)
-  if is_logged_in(home.body) then
+  if is_logged_in(home) then
     fyde.log.info("restored session is still valid, skipping login")
     fyde.log.info("ALREADY_LOGGED_IN")
   else
-    fyde.progress.step("logging_in")
-    local resp = login(params.username, params.password)
-    if resp.status >= 400 then
-      error("login request failed with HTTP status " .. resp.status)
+    if not on_securisation(home) then
+      fyde.progress.step("logging_in")
+      local resp = login(params.username, params.password)
+      if resp.status >= 400 then
+        error("login request failed with HTTP status " .. resp.status)
+      end
+      home = (is_logged_in(resp) or on_securisation(resp)) and resp or fyde.http.get(URL_DASHBOARD)
     end
-    home = is_logged_in(resp.body) and resp or fyde.http.get(URL_DASHBOARD)
-    if not is_logged_in(home.body) then
+    if on_securisation(home) then
+      -- The strong-authentication step, right after login or from a session a previous run
+      -- left half-authenticated.
+      home = strong_authentication(home)
+    end
+    if not is_logged_in(home) then
       -- No logout link after posting the virtual-keypad password: the credentials were refused.
       fyde.log.warn("login failed: no logout link after submitting credentials (landed on " .. home.url .. ")")
       error("INVALID_CREDENTIALS", 0)
