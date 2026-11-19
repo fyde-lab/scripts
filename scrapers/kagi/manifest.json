@@ -1,0 +1,40 @@
+{
+  "name": "Kagi",
+  "short_description": "Factures Kagi",
+  "description": "Se connecte à votre compte Kagi (kagi.com) pour récupérer tout l'historique des factures de votre abonnement au moteur de recherche.",
+  "homepage": "https://kagi.com",
+  "wreq_emulation": true,
+  "debug_http_dump": false,
+  "follow_redirects": true,
+  "allowed_domains": [
+    "kagi.com",
+    "stripe.com",
+    "stripe-upload-api.s3.us-west-1.amazonaws.com"
+  ],
+  "parameters": {
+    "username": {
+      "label": "Adresse e-mail",
+      "placeholder": "jean.dupont@example.com",
+      "type": "string",
+      "required": true
+    },
+    "password": {
+      "label": "Mot de passe",
+      "placeholder": "••••••••",
+      "type": "string",
+      "required": true,
+      "secret": true
+    }
+  },
+  "status": {
+    "state": "verified",
+    "last_updated": "2026-11-19",
+    "login_page_found": "passed",
+    "invalid_credentials_detected": "passed",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
+    "antibot_name": null,
+    "antibot_status": "absent",
+    "notes": "Zitadel SSO (account.kagi.com, SvelteKit form actions, needs an Origin header) over plain HTTP; the session is restored from cookies (stale kagi.com cookies are dropped before a login, else the callback bounces through /signup). Full invoice history from the Stripe customer portal, rendered in fyde.browser ('View more invoices' clicked until gone), PDFs downloaded over HTTP from pay.stripe.com; deduplicated on the invoice secret inside Stripe's per-load token. The portal's invisible hCaptcha iframe is blocked by allowed_domains without effect on the listing. Unknown e-mail detected; wrong password for a real account and MFA untested."
+  }
+}
