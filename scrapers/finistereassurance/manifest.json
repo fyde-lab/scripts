@@ -34,6 +34,6 @@
     "documents_fetched": "passed",
     "antibot_name": null,
     "antibot_status": "absent",
-    "notes": "Keycloak login + WebDev portal over plain HTTP; documents downloaded by GET <page>?ALIAS2&ALIAS0=<row>. The session is restored from the last portal page URL (the sdk doesn't persist Keycloak's Path=/realms/societaire/ cookies), so a fresh login is needed once the WebDev session expires."
+    "notes": "Keycloak login + WebDev portal over plain HTTP; documents downloaded by GET <page>?ALIAS2&ALIAS0=<row>. The session is restored through Keycloak SSO (needs fyde-sdk >= 8f3cf80, which keeps its Path=/realms/societaire/ cookies)."
   }
 }
