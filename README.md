@@ -115,7 +115,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`bipandgo`](scrapers/bipandgo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA v2 | 2026-10-11 |
 | [`bitiba`](scrapers/bitiba/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`boulanger`](scrapers/boulanger/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Akamai Bot Manager | 2026-10-11 |
-| [`boursobank`](scrapers/boursobank/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house (__brs_mit cookie) | 2026-10-11 |
+| [`boursobank`](scrapers/boursobank/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house (__brs_mit cookie) | 2026-11-19 |
 | [`bouyguesbox`](scrapers/bouyguesbox/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Akamai Bot Manager | 2026-10-11 |
 | [`bouyguestelecom`](scrapers/bouyguestelecom/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-10-11 |
 | [`caf`](scrapers/caf/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Reblaze | 2026-10-11 |
