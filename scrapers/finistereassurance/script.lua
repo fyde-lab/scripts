@@ -12,9 +12,9 @@
 -- also triggers a control from a GET `<action>?ALIAS2&ALIAS0=<row>`, which `fyde.http.download`
 -- reads intact (confirmed live: a real PDF per row).
 --
--- Session: `/espace_societaire/` always restarts the OIDC flow, and the sdk doesn't persist
--- Keycloak's SSO cookies (`Path=/realms/societaire/`), so the restored session is the last
--- portal page URL, kept in `fyde.session.page_url`: still a portal page means still logged in.
+-- Session: `/espace_societaire/` always restarts the OIDC flow; with Keycloak's SSO cookies
+-- (`Path=/realms/societaire/`) restored, Keycloak redirects straight back to the portal with a
+-- code instead of showing the login form.
 -- Not scraped: "Vos attestations" (`A46`), certificates generated on demand.
 
 local M = {}
@@ -53,9 +53,7 @@ local function read_webdev_form(page)
       or fyde.html.select(select.html, "option")[1]
     fields[select.attrs.name] = option and (option.attrs.value or trim(option.text)) or ""
   end
-  local action = helpers.absolute(page.url, form.attrs.action)
-  fyde.session.page_url = action
-  return action, fields
+  return helpers.absolute(page.url, form.attrs.action), fields
 end
 
 -- Clicks the WebDev control `control` on `page`, with `values` overriding the form's fields.
@@ -84,19 +82,6 @@ local function login(page, params)
     fail(helpers.INVALID_CREDENTIALS, feedback and trim(feedback.text) or "still on the login form")
   end
   error(string.format("unexpected page after login: %s (status %d)", tostring(page.url), page.status))
-end
-
-local function restore_session()
-  local url = fyde.session.page_url
-  if not url then
-    return nil
-  end
-  local ok, page = pcall(fyde.http.get, url)
-  if ok and is_logged_in(page) then
-    return page
-  end
-  fyde.session.page_url = nil
-  return nil
 end
 
 local function cell(html, row, control)
@@ -142,18 +127,13 @@ end
 
 function M.run(params)
   fyde.progress.step("checking_session")
-  local page = restore_session()
-  if page then
+  local page = fyde.http.get(PORTAL)
+  if is_logged_in(page) then
     fyde.log.info("ALREADY_LOGGED_IN")
+  elseif has(page, LOGIN_FORM) then
+    page = login(page, params)
   else
-    page = fyde.http.get(PORTAL)
-    if is_logged_in(page) then
-      fyde.log.info("ALREADY_LOGGED_IN")
-    elseif has(page, LOGIN_FORM) then
-      page = login(page, params)
-    else
-      error(string.format("neither the portal nor the login form at %s (status %d)", tostring(page.url), page.status))
-    end
+    error(string.format("neither the portal nor the login form at %s (status %d)", tostring(page.url), page.status))
   end
 
   fyde.progress.step("listing_documents")
@@ -174,11 +154,6 @@ function M.run(params)
     end
   end
 
-  -- Close the documents popup so the saved page is the plain home page again.
-  local ok, home = pcall(webdev_click, page, "A16")
-  if ok and is_logged_in(home) then
-    read_webdev_form(home)
-  end
   fyde.progress.step("done")
 end
 
