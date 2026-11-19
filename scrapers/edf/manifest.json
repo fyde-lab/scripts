@@ -24,10 +24,14 @@
       "secret": true
     },
     "otp_channel": {
-      "label": "Recevoir le code de vérification par (email ou sms)",
-      "placeholder": "email",
+      "label": "Recevoir le code de vérification par",
+      "placeholder": "",
       "type": "string",
-      "required": true
+      "required": true,
+      "choices": [
+        { "value": "email", "label": "E-mail" },
+        { "value": "sms", "label": "SMS" }
+      ]
     }
   },
   "status": {
