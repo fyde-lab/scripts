@@ -34,9 +34,11 @@ tests/login_smoke.sh [name...]               # live-site smoke test with fake cr
 
 CI (`.github/workflows/ci.yml`) runs: `luacheck scrapers/` (config in `.luacheckrc`),
 `cargo run -- check`, `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
-`cargo build`. There is no Rust test suite here; the host logic is tested in `../sdk`.
-`check` only catches syntax errors and scripts that don't return a `run` function — it calls
-nothing inside `run`, so it won't catch a bad `fyde.*` call.
+`cargo build`. The host logic is tested in `../sdk`; the only Rust tests here are
+`src/browser_usage.rs`'s (`cargo test`, not run by CI).
+`check` only catches syntax errors, scripts that don't return a `run` function and a manifest
+`uses_browser` that doesn't match its script — it calls nothing inside `run`, so it won't catch
+a bad `fyde.*` call.
 
 Dev shell: `shell.nix` via direnv (`use nix`) — pinned rustc, `protobuf`, and the
 `cmake`/`perl`/`go`/`clang` toolchain `../sdk`'s vendored BoringSSL needs. `../sdk`'s
@@ -81,6 +83,12 @@ Committed next to `script.lua` (and `logo.png`). Fields (struct `ScraperManifest
 - `debug_http_dump` (default `false`) — record response bodies in the debug report (never
   request headers/bodies). Leave off unless debugging; prefer `--dev`.
 - `follow_redirects` (default `true`) — set `false` to inspect a redirect (`Location`) yourself.
+- `uses_browser` (default `false`) — whether the script drives `fyde.browser`, directly or
+  through a browser helper (`helpers.open_and_wait`, `wait_state`, `page_html`, ...: the
+  `fyde.helpers` built on it, found by `src/browser_usage.rs` in the sdk's `helpers.lua`).
+  `publish` sends it so the app can start the browser while setting a run up; `check` fails a
+  manifest whose value doesn't match its script (comments and strings don't count). Every
+  manifest sets it explicitly.
 - `allowed_domains` — only these hosts (and subdomains) are reachable by `fyde.http` /
   `fyde.browser:open`; anything else fails the run. The sdk fails closed (an omitted or empty
   list allows nothing), so every scraper must list its

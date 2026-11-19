@@ -284,6 +284,7 @@ async fn publish_scripts(admin: &mut Admin) -> Result<()> {
                 .map(|(key, parameter)| (key, parameter.into()))
                 .collect::<HashMap<_, _>>(),
             icon_id,
+            uses_browser: manifest.uses_browser,
         };
 
         match existing

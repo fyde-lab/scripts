@@ -6,6 +6,7 @@
   "wreq_emulation": true,
   "debug_http_dump": false,
   "follow_redirects": true,
+  "uses_browser": true,
   "allowed_domains": ["mercermasante.fr", "challenges.cloudflare.com"],
   "parameters": {
     "username": {

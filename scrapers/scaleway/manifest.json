@@ -6,6 +6,7 @@
   "wreq_emulation": true,
   "debug_http_dump": false,
   "follow_redirects": true,
+  "uses_browser": false,
   "allowed_domains": [
     "api.scaleway.com"
   ],
