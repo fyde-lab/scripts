@@ -1,0 +1,37 @@
+{
+  "name": "Proton",
+  "short_description": "Factures de l'abonnement Proton (Mail, Pass, VPN, Drive)",
+  "description": "Se connecte au compte Proton (account.proton.me) et récupère les factures de l'abonnement Proton (Proton Mail, Pass, VPN, Drive ou Unlimited). La double authentification par application (TOTP) est prise en charge.",
+  "homepage": "https://proton.me",
+  "wreq_emulation": true,
+  "debug_http_dump": false,
+  "follow_redirects": true,
+  "uses_browser": true,
+  "allowed_domains": ["proton.me"],
+  "parameters": {
+    "username": {
+      "label": "Adresse e-mail ou nom d'utilisateur Proton",
+      "placeholder": "jdupont@proton.me",
+      "type": "string",
+      "required": true
+    },
+    "password": {
+      "label": "Mot de passe",
+      "placeholder": "••••••••",
+      "type": "string",
+      "required": true,
+      "secret": true
+    }
+  },
+  "status": {
+    "state": "verified",
+    "last_updated": "2026-11-20",
+    "login_page_found": "passed",
+    "invalid_credentials_detected": "passed",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
+    "antibot_name": "Proton human verification (challenge)",
+    "antibot_status": "present",
+    "notes": "SRP login + TOTP through fyde.browser; later runs reuse the mail session over plain HTTP (uid read from the inbox's sender logos); invoices v4/v5 API"
+  }
+}

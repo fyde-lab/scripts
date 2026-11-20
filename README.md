@@ -181,6 +181,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`prixtel`](scrapers/prixtel/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, reCAPTCHA | 2026-10-11 |
 | [`probikeshop`](scrapers/probikeshop/manifest.json) | 🚧 wip | ✅ | ➖ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`productboard`](scrapers/productboard/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
+| [`proton`](scrapers/proton/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Proton human verification (challenge) | 2026-11-20 |
 | [`red`](scrapers/red/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`saur`](scrapers/saur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA v3 | 2026-10-11 |
 | [`scaleway`](scrapers/scaleway/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
