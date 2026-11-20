@@ -27,14 +27,14 @@
     }
   },
   "status": {
-    "state": "wip",
+    "state": "verified",
     "last_updated": "2026-11-20",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
-    "documents_fetched": "failed",
+    "documents_fetched": "passed",
     "antibot_name": "in-house captcha",
     "antibot_status": "present",
-    "notes": "Login (Sosh account) and session reuse confirmed; contract documents (/contrat/mes-documents) are listed but their download, a page-built data:application/pdf link, is cancelled by the sdk's browser navigation guard (fyde-sdk 2cccc89 blocks data: navigations). Bills unverified (no bill on the tested account). A fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window"
+    "notes": "Verified on a Sosh account: login, session reuse and the contract documents (/contrat/mes-documents: correspondance contrat, mandat SEPA), downloaded through page-built data:application/pdf links (needs fyde-sdk d7e0b2f or later). Bills and insurances unverified (none on the tested account). A fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window"
   }
 }
