@@ -1,22 +1,27 @@
--- Scraper for Orange's customer area (espace-client.orange.fr): downloads the mobile and
--- internet bills of every Orange contract.
+-- Scraper for Orange's customer area (espace-client.orange.fr, Sosh accounts included):
+-- downloads the bills of every contract and the account's contract documents
+-- ("Correspondance contrat", "Mandat SEPA", insurances...).
 --
 -- Drives `fyde.browser`. Login on login.orange.fr is a
 -- two-step React form: `#login` (then submit), then `#password` (then submit), with possible
 -- detours the original implementation handled - "choose other account" (`[data-testid=choose-other-account]`),
 -- "stay connected" (`button[data-testid="button-keepconnected"]`), a reload button, a captcha
 -- (`div[class*="captcha_responseContainer"]`, not solvable here) or Mobile Connect
--- (`button[data-testid="submit-mc"]`, an approval on the phone). Contracts are listed on
--- `/accueil` (`ecm-section-bill`); each has `/facture-paiement/<cid>` whose
--- "historique des factures" lists the PDFs (`/ecd_wp/facture/v1.0/pdf...`). The original implementation read
--- those lists from intercepted API answers; this port clicks the download links instead.
--- Unverified (see README.md).
+-- (`button[data-testid="submit-mc"]`, an approval on the phone). Confirmed (2026-11-20, Sosh
+-- account): a remembered account opens straight on the password step, the password is followed
+-- by a skippable strong-authentication promotion, the restored session is reused on the next
+-- run. Contracts are listed on `/accueil` (`ecm-section-bill`); each has
+-- `/facture-paiement/<cid>` whose "historique des factures" lists the PDFs - unverified, the
+-- tested account had no bill yet. `/contrat/mes-documents` lists the contract documents
+-- (confirmed); clicking one fetches it as JSON and clicks a `data:application/pdf` link, which
+-- needs an sdk whose browser lets `data:` navigations through (fyde-sdk 2cccc89 blocks them).
 
 local M = {}
 
 local LOGIN_URL = "https://login.orange.fr/"
 local HOME_URL = "https://espace-client.orange.fr/accueil"
 local CLIENT = "https://espace-client.orange.fr"
+local DOCUMENTS_URL = CLIENT .. "/contrat/mes-documents"
 local BRAND = "Orange"
 local BAD_CREDENTIALS = { "non reconnu", "mot de passe incorrect", "identifiant ou mot de passe", "identifiant incorrect", "n'est pas reconnu", "compte est bloqu" }
 
@@ -36,6 +41,8 @@ local wait_state = helpers.wait_state
 local open_and_wait = helpers.open_and_wait
 local click_first = helpers.click_first
 local browser_save = helpers.browser_save
+local already_saved = helpers.already_saved
+local mark_saved = helpers.mark_saved
 
 local LOGGED_IN = { "logged_in", selector = "ecm-section-bill, a[href*='/facture-paiement/']" }
 
@@ -91,10 +98,12 @@ local function login(params)
   fyde.progress.step("logging_in")
   fyde.browser:open(LOGIN_URL)
   sleep(1500)
+  -- A remembered account ("Ravi de vous revoir") opens straight on the password step, with a
+  -- hidden read-only `#login` still in the form: check `#password` first.
   local state = wait_past_captcha({
     { "other", selector = "[data-testid='choose-other-account']" },
-    { "login", selector = "#login" },
     { "password", selector = "#password" },
+    { "login", selector = "#login" },
   }, 30000)
   if state == "other" then
     fyde.browser:click("[data-testid='choose-other-account']")
@@ -133,18 +142,29 @@ local function login(params)
   else
     error(BRAND .. " login did not show the password step")
   end
-  state = wait_step({
-    { "keep", selector = "button[data-testid='button-keepconnected']" },
-    { "bad", text = BAD_CREDENTIALS },
-    { "captcha", selector = "div[class*='captcha_responseContainer']" },
-    { "done", text = { "Espace client", "Mon compte" } },
-  }, 30000)
-  if state == "bad" then
-    fail(INVALID_CREDENTIALS, "password refused")
-  elseif state == "captcha" then
-    error(BRAND .. " asks for a captcha")
-  elseif state == "keep" then
-    fyde.browser:click("button[data-testid='button-keepconnected']")
+  -- After the password, login.orange.fr may show interstitials before the customer area:
+  -- "rester connecté", or a promotion of its app-based strong authentication ("Activez
+  -- l'authentification renforcée", skipped with "Plus tard").
+  for _ = 1, 3 do
+    local next_state = wait_step({
+      { "keep", selector = "button[data-testid='button-keepconnected']" },
+      { "later", selector = "button[data-testid='link-aba-later']" },
+      { "bad", text = BAD_CREDENTIALS },
+      { "captcha", selector = "div[class*='captcha_responseContainer']" },
+      { "done", selector = "ecm-section-bill, a[href*='/facture-paiement/']" },
+    }, 30000)
+    if next_state == "bad" then
+      fail(INVALID_CREDENTIALS, "password refused")
+    elseif next_state == "captcha" then
+      error(BRAND .. " asks for a captcha")
+    elseif next_state == "keep" then
+      fyde.browser:click("button[data-testid='button-keepconnected']")
+    elseif next_state == "later" then
+      fyde.browser:click("button[data-testid='link-aba-later']")
+    else
+      break
+    end
+    sleep(2000)
   end
   if open_and_wait(HOME_URL, { LOGGED_IN, { "login", selector = "#login, #password" } }, 45000) ~= "logged_in" then
     if state == "mobile_connect" then
@@ -154,6 +174,69 @@ local function login(params)
       fail(INVALID_CREDENTIALS, "still on the password step")
     end
     error(BRAND .. " login did not complete - page says: " .. page_text():sub(1, 300))
+  end
+end
+
+-- Bills: each contract's "historique des factures" (unverified: the tested account had none yet).
+local function save_bills(cid)
+  open_and_wait(CLIENT .. "/facture-paiement/" .. cid .. "/historique-des-factures", { { "bills", selector = "a[href*='pdf'], button[data-e2e*='download']" } }, 30000)
+  for _ = 1, 10 do
+    if not present("button[data-e2e='bh-more-bills'], #plus-de-factures") then
+      break
+    end
+    click_first({ "button[data-e2e='bh-more-bills']", "#plus-de-factures" })
+    sleep(2000)
+  end
+  for i, link in ipairs(fyde.html.select(page_html(), "a[href*='pdf']")) do
+    local href = link.attrs.href
+    if already_saved(href) then
+      fyde.log.debug("skipping bill " .. href .. ": already saved by a previous run")
+    else
+      local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
+      if browser_save("a[href='" .. href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
+        name = "Facture " .. BRAND .. " " .. label,
+      }) then
+        mark_saved(href)
+      end
+    end
+  end
+end
+
+local function item_text(html, selector)
+  local el = fyde.html.select(html, selector)[1]
+  return el and trim((el.text:gsub("\194\160", " "))) or ""
+end
+
+-- "Documents contractuels" (`/contrat/mes-documents`) lists, per section (contrats
+-- d'abonnement, accords de paiement, assurances, autres factures...), every document of the
+-- account as a `my-documents-card-list-item` link that downloads its PDF when clicked
+-- (`href="javascript:void(0)"`), titled `.item-title` ("Correspondance contrat", "Mandat
+-- SEPA"), with its offer (`.document-label-phone`) and date (`.document-date`). An empty
+-- section shows `my-documents-no-document` instead.
+local function save_contract_documents()
+  local state = open_and_wait(DOCUMENTS_URL, { { "list", selector = "my-documents-card-list-item, my-documents-no-document" } }, 30000)
+  if state ~= "list" then
+    fyde.log.warn("the contract documents page did not load")
+    return
+  end
+  sleep(2000) -- its sections render one after the other
+  local items = fyde.html.select(page_html(), "my-documents-card-list-item a[data-e2e]")
+  fyde.log.info(#items .. " contract document(s) listed")
+  for i, item in ipairs(items) do
+    fyde.progress.update(i, #items)
+    local title = item_text(item.html, ".item-title")
+    local offer = item_text(item.html, ".document-label-phone")
+    local date = item_text(item.html, ".document-date")
+    local key = DOCUMENTS_URL .. "#" .. title .. "|" .. offer .. "|" .. date
+    if already_saved(key) then
+      fyde.log.debug("skipping " .. title .. ": already saved by a previous run")
+    else
+      local name = title .. " " .. BRAND .. (offer ~= "" and " - " .. offer or "") .. (date ~= "" and " (" .. date .. ")" or "")
+      local filename = sanitize(title .. "_" .. date:gsub("/", "-") .. "_" .. BRAND:lower()) .. ".pdf"
+      if browser_save("a[data-e2e='" .. item.attrs["data-e2e"] .. "']", filename, { name = name }) then
+        mark_saved(key)
+      end
+    end
   end
 end
 
@@ -176,21 +259,9 @@ function M.run(params)
     end
   end
   for _, cid in ipairs(contracts) do
-    open_and_wait(CLIENT .. "/facture-paiement/" .. cid .. "/historique-des-factures", { { "bills", selector = "a[href*='pdf'], button[data-e2e*='download']" } }, 30000)
-    for _ = 1, 10 do
-      if not present("button[data-e2e='bh-more-bills'], #plus-de-factures") then
-        break
-      end
-      click_first({ "button[data-e2e='bh-more-bills']", "#plus-de-factures" })
-      sleep(2000)
-    end
-    for i, link in ipairs(fyde.html.select(page_html(), "a[href*='pdf']")) do
-      local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
-      browser_save("a[href='" .. link.attrs.href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
-        name = "Facture " .. BRAND .. " " .. label,
-      })
-    end
+    save_bills(cid)
   end
+  save_contract_documents()
   fyde.progress.step("done")
 end
 

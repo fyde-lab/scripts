@@ -1,14 +1,15 @@
 {
   "name": "Orange",
-  "short_description": "Factures Orange",
-  "description": "Se connecte à l'espace client Orange (espace-client.orange.fr) pour récupérer les factures mobile et internet de chaque contrat.",
+  "short_description": "Factures et documents contractuels Orange",
+  "description": "Se connecte à l'espace client Orange ou Sosh (espace-client.orange.fr) pour récupérer les factures de chaque contrat et les documents contractuels (correspondance contrat, mandat SEPA, assurances).",
   "homepage": "https://www.orange.fr",
   "wreq_emulation": true,
   "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [
-    "orange.fr"
+    "orange.fr",
+    "sosh.fr"
   ],
   "parameters": {
     "username": {
@@ -27,13 +28,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-11-20",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
-    "login_ok": "not_tested",
-    "documents_fetched": "not_tested",
+    "login_ok": "passed",
+    "documents_fetched": "failed",
     "antibot_name": "in-house captcha",
     "antibot_status": "present",
-    "notes": "Login refusals only show in the page title now (e.g. \"Identifiant non reconnu\"), detected there; a fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window"
+    "notes": "Login (Sosh account) and session reuse confirmed; contract documents (/contrat/mes-documents) are listed but their download, a page-built data:application/pdf link, is cancelled by the sdk's browser navigation guard (fyde-sdk 2cccc89 blocks data: navigations). Bills unverified (no bill on the tested account). A fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window"
   }
 }
