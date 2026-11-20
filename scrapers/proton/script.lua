@@ -268,7 +268,7 @@ end
 
 -- Polls until no row's actions menu is open (it closes itself after a click on an action).
 local function wait_menu_closed()
-  for _ = 1, 20 do
+  for _ = 1, 8 do
     if not helpers.present(DOWNLOAD_ACTION) then
       return true
     end
@@ -277,13 +277,23 @@ local function wait_menu_closed()
   return false
 end
 
-local function download_invoices_browser(id)
-  fyde.progress.step("listing_documents")
+local function open_billing(id)
   local state = helpers.open_and_wait(BASE .. "/u/" .. id .. "/mail/subscription#invoices", {
     { "rows", selector = INVOICE_ROW_MARKER },
     { "empty", text = { "You have no invoices", "Vous n'avez aucune facture" } },
   }, 45000)
+  -- The empty-list notice can show while the list is still loading.
+  if state == "empty" and helpers.wait_state({ { "rows", selector = INVOICE_ROW_MARKER } }, 15000) then
+    state = "rows"
+  end
+  return state
+end
+
+local function download_invoices_browser(id)
+  fyde.progress.step("listing_documents")
+  local state = open_billing(id)
   if state == "empty" then
+    describe_page("on the empty billing page")
     fyde.log.info("no invoices on this account")
     return
   end
@@ -326,9 +336,14 @@ local function download_invoices_browser(id)
       fyde.log.debug("skipping invoice " .. invoice.id .. ": already saved by a previous run")
     else
       local ok, err = pcall(function()
-        -- One open actions menu at a time: the download action is looked up page-wide.
+        -- The download action is looked up page-wide, so only this row's menu may be open.
+        -- Proton leaves a used menu mounted (its closing animation never ends in a hidden
+        -- webview): a fresh billing page gets rid of it.
         if not wait_menu_closed() then
-          error("the previous row's actions menu never closed")
+          if open_billing(id) ~= "rows" then
+            error("the billing page didn't come back")
+          end
+          helpers.sleep(1000)
         end
         fyde.browser:click(invoice.row)
         fyde.browser:wait_for(DOWNLOAD_ACTION, 10000)
@@ -346,12 +361,6 @@ local function download_invoices_browser(id)
       end)
       if not ok then
         fyde.log.warn("could not download invoice " .. invoice.id .. ": " .. tostring(err))
-      end
-      -- The menu stays open after a download: its own toggle closes it.
-      if helpers.present(DOWNLOAD_ACTION) then
-        pcall(function()
-          fyde.browser:click(invoice.row)
-        end)
       end
     end
   end
