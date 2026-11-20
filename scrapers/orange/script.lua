@@ -13,8 +13,8 @@
 -- run. Contracts are listed on `/accueil` (`ecm-section-bill`); each has
 -- `/facture-paiement/<cid>` whose "historique des factures" lists the PDFs - unverified, the
 -- tested account had no bill yet. `/contrat/mes-documents` lists the contract documents
--- (confirmed); clicking one fetches it as JSON and clicks a `data:application/pdf` link, which
--- needs an sdk whose browser lets `data:` navigations through (fyde-sdk 2cccc89 blocks them).
+-- (confirmed, downloaded); clicking one fetches it as JSON and clicks a `data:application/pdf`
+-- link, which needs an sdk whose browser lets `data:` navigations through (fyde-sdk d7e0b2f+).
 
 local M = {}
 
