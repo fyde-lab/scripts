@@ -2056,12 +2056,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "fyde-browser-wry"
+version = "0.1.0"
+source = "git+https://github.com/fyde-lab/sdk.git?branch=master#77efc35d0bdf842c232a377db3a860ab11ca5b88"
+dependencies = [
+ "cookie",
+ "fyde-sdk",
+ "rand 0.10.3",
+ "tao",
+ "tracing",
+ "wry",
+]
+
+[[package]]
 name = "fyde-scripts"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "argon2",
  "clap",
+ "fyde-browser-wry",
  "fyde-sdk",
  "mlua",
  "opaque-ke",
@@ -2081,7 +2095,7 @@ dependencies = [
 [[package]]
 name = "fyde-sdk"
 version = "0.1.0"
-source = "git+https://github.com/fyde-lab/sdk.git?branch=master#d7e0b2fad264dd0ba1a58af49e09603ac917e7f3"
+source = "git+https://github.com/fyde-lab/sdk.git?branch=master#77efc35d0bdf842c232a377db3a860ab11ca5b88"
 dependencies = [
  "aes-gcm",
  "android-native-keyring-store",
@@ -2098,8 +2112,10 @@ dependencies = [
  "hayro",
  "hkdf 0.12.4",
  "image",
+ "jni 0.21.1",
  "keyring-core",
  "mlua",
+ "ndk-context",
  "oar-ocr",
  "opaque-ke",
  "ort",
@@ -2118,7 +2134,6 @@ dependencies = [
  "sha2 0.10.9",
  "sha2 0.11.0",
  "sqlx",
- "tao",
  "thiserror 2.0.21",
  "tokenizers",
  "tokio",
@@ -2133,7 +2148,6 @@ dependencies = [
  "url",
  "uuid",
  "windows-native-keyring-store",
- "wry",
  "xdg",
  "zeroize",
 ]
@@ -5689,6 +5703,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha1_smol"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d"
+
+[[package]]
 name = "sha2"
 version = "0.10.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7024,6 +7044,7 @@ dependencies = [
  "getrandom 0.4.3",
  "js-sys",
  "serde_core",
+ "sha1_smol",
  "wasm-bindgen",
 ]
 

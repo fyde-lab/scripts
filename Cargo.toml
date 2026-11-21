@@ -5,6 +5,9 @@ edition = "2024"
 
 [dependencies]
 fyde-sdk = { git = "https://github.com/fyde-lab/sdk.git", branch = "master" }
+# The desktop webview `fyde.browser` runs on (`run`): from the same repo and
+# commit as `fyde-sdk`.
+fyde-browser-wry = { git = "https://github.com/fyde-lab/sdk.git", branch = "master" }
 tokio = { version = "1", features = ["full"] }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
