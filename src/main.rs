@@ -666,6 +666,7 @@ async fn run_scraper(args: &RunArgs, scraper_name: &str) -> Result<()> {
         scraper_name,
         Some(on_progress),
         Some(on_question),
+        Some(Arc::new(fyde_browser_wry::WryEngine)),
     )
     .await
     .context("initializing the scrapers service")?;

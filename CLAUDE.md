@@ -65,6 +65,8 @@ only talks to a third-party site). It calls `fyde_sdk::init_dev_scrapers`, which
   `--storage/reports/`;
 - `DevDocumentsClient` (`../sdk/src/domains/documents/dev.rs`): `fyde.save_document` writes
   plain files under `--documents-dir` (default `data/documents`) instead of encrypting/uploading.
+- `fyde.browser` on `fyde_browser_wry::WryEngine` (the sdk repo's `browser-wry/` crate, a
+  `wry` webview in a `tao` window), passed as `init_dev_scrapers`' `browser_engine`.
 
 Each scraper's `parameters` come from `--secrets` (default `secret.json`, see
 `secret.json.example`): `{"<scraper>": {"parameters": {...}}}`, passed as-is to the script's
