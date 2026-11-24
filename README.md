@@ -159,6 +159,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`lucca`](scrapers/lucca/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`luko`](scrapers/luko/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ❔ | 2026-10-11 |
 | [`macif`](scrapers/macif/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome | 2026-10-11 |
+| [`mae`](scrapers/mae/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-11-24 |
 | [`maif`](scrapers/maif/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`malakoffmederic`](scrapers/malakoffmederic/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Imperva | 2026-10-11 |
 | [`malentille`](scrapers/malentille/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
