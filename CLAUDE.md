@@ -53,7 +53,10 @@ with OPAQUE over `users.v1` (same ciphersuite and Argon2id parameters as `../sdk
 plan's session limit), then writes through `admin.v1.AdminService`, which only
 an admin account may call: `CreateIcon` for each `logo.png`, then `UpdateScript` on the
 script already on the server with the manifest's `name` (type `scraper`, whoever owns it,
-from `ListScripts`) or `CreateScript`. It logs out at the end, even after a failure.
+from `ListScripts`) or `CreateScript`. An existing script is first read back with
+`scripts.v1`'s `FetchScript` (the admin listing has no content) and left alone if every field
+`UpdateScript` would write already matches, so an unchanged scraper keeps its version. It logs
+out at the end, even after a failure.
 
 ## How `run` works
 
