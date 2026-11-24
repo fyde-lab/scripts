@@ -198,6 +198,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`thomann`](scrapers/thomann/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare, Cloudflare Turnstile | 2026-10-11 |
 | [`trainline`](scrapers/trainline/manifest.json) | 🚧 wip | ✅ | ❌ | ❔ | ❔ | ⚠️ DataDome | 2026-10-11 |
 | [`uber`](scrapers/uber/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ⚠️ Cloudflare, reCAPTCHA | 2026-10-11 |
+| [`ulys`](scrapers/ulys/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Friendly Captcha | 2026-11-24 |
 | [`venteprivee`](scrapers/venteprivee/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`veoliaeau`](scrapers/veoliaeau/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ⚠️ Friendly Captcha | 2026-10-11 |
 | [`viasante`](scrapers/viasante/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
