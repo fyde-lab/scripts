@@ -1,0 +1,40 @@
+{
+  "name": "MAX ACTIF",
+  "short_description": "Factures de l'abonnement MAX ACTIF",
+  "description": "Se connecte à l'espace abonné MAX ACTIF (maxactif-tgvinoui.sncf) avec un compte MonIdentifiant SNCF pour récupérer les factures mensuelles de l'abonnement.",
+  "homepage": "https://www.maxactif-tgvinoui.sncf",
+  "wreq_emulation": true,
+  "debug_http_dump": false,
+  "follow_redirects": true,
+  "uses_browser": false,
+  "allowed_domains": [
+    "maxactif-tgvinoui.sncf",
+    "monidentifiant.sncf"
+  ],
+  "parameters": {
+    "username": {
+      "label": "E-mail MonIdentifiant SNCF",
+      "placeholder": "email@example.com",
+      "type": "string",
+      "required": true
+    },
+    "password": {
+      "label": "Mot de passe",
+      "placeholder": "••••••••",
+      "type": "string",
+      "required": true,
+      "secret": true
+    }
+  },
+  "status": {
+    "state": "verified",
+    "last_updated": "2026-11-24",
+    "login_page_found": "passed",
+    "invalid_credentials_detected": "passed",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
+    "antibot_name": "DataDome",
+    "antibot_status": "present",
+    "notes": "Plain HTTP login through MonIdentifiant SNCF (Auth0), with a code e-mailed on every login; the `auth` cookie keeps the session for 30 days. Downloads the monthly invoices; credit notes and the annual certificate are not handled."
+  }
+}
