@@ -29,6 +29,9 @@ mod proto {
     pub mod admin {
         tonic::include_proto!("admin.v1");
     }
+    pub mod scripts {
+        tonic::include_proto!("scripts.v1");
+    }
 }
 
 use proto::admin::admin_service_client::AdminServiceClient;
@@ -36,6 +39,8 @@ use proto::admin::{
     CreateIconRequest, CreateScriptRequest, ListScriptsRequest, Page, Script, ScriptContent,
     ScriptParameter, UpdateScriptRequest, script_parameter,
 };
+use proto::scripts::FetchScriptRequest;
+use proto::scripts::scripts_service_client::ScriptsServiceClient;
 use proto::users::users_service_client::UsersServiceClient;
 use proto::users::{FinishLoginRequest, LogoutRequest, StartLoginRequest, finish_login_response};
 
@@ -74,6 +79,10 @@ fn ksf() -> Argon2<'static> {
 
 /// An admin API client carrying the session's token.
 type Admin = AdminServiceClient<InterceptedService<Channel, Bearer>>;
+
+/// A scripts API client carrying the session's token, to read a published
+/// script's content back (the admin listing only carries its metadata).
+type Scripts = ScriptsServiceClient<InterceptedService<Channel, Bearer>>;
 
 /// Adds the session's bearer token to every call.
 #[derive(Clone)]
@@ -126,7 +135,8 @@ pub async fn publish(args: PublishArgs) -> Result<()> {
     );
 
     let mut admin = AdminServiceClient::with_interceptor(channel.clone(), bearer.clone());
-    let published = publish_scripts(&mut admin).await;
+    let mut scripts = ScriptsServiceClient::with_interceptor(channel.clone(), bearer.clone());
+    let published = publish_scripts(&mut admin, &mut scripts).await;
 
     // A logout failure after a publishing failure is only logged, to keep
     // the error that actually stopped the run.
@@ -236,8 +246,9 @@ async fn login(
 }
 
 /// Publishes every scraper through `admin`: updates the script already
-/// published under the same name (whoever published it), or creates it.
-async fn publish_scripts(admin: &mut Admin) -> Result<()> {
+/// published under the same name (whoever published it), unless it already
+/// matches the local one, or creates it.
+async fn publish_scripts(admin: &mut Admin, scripts: &mut Scripts) -> Result<()> {
     let existing = list_scripts(admin).await.map_err(|err| {
         if err
             .downcast_ref::<Status>()
@@ -292,6 +303,21 @@ async fn publish_scripts(admin: &mut Admin) -> Result<()> {
             .find(|script| script.name == manifest.name && script.r#type == SCRIPT_TYPE)
         {
             Some(current) => {
+                let published = scripts
+                    .fetch_script(FetchScriptRequest {
+                        id: current.id.clone(),
+                    })
+                    .await
+                    .with_context(|| format!("fetching the published script {scraper_name}"))?
+                    .into_inner()
+                    .script
+                    .with_context(|| format!("the server returned no script for {scraper_name}"))?;
+                // An update bumps the script's version, which clients take
+                // as a new release: don't make one out of nothing.
+                if is_unchanged(&published, &content) {
+                    tracing::info!("{scraper_name} is unchanged");
+                    continue;
+                }
                 admin
                     .update_script(UpdateScriptRequest {
                         script_id: current.id.clone(),
@@ -335,6 +361,46 @@ async fn list_scripts(admin: &mut Admin) -> Result<Vec<Script>> {
         scripts.extend(page.scripts);
         if listed == 0 || scripts.len() as u64 >= page.total {
             return Ok(scripts);
+        }
+    }
+}
+
+/// Whether `published` already holds everything `content` would write.
+fn is_unchanged(published: &proto::scripts::Script, content: &ScriptContent) -> bool {
+    let parameters = published
+        .parameters
+        .iter()
+        .map(|(key, parameter)| (key.clone(), parameter.clone().into()))
+        .collect::<HashMap<_, ScriptParameter>>();
+    published.name == content.name
+        && published.is_public == content.is_public
+        && published.script == content.script
+        && published.description == content.description
+        && published.short_description == content.short_description
+        && published.allowed_domains == content.allowed_domains
+        && published.r#type == content.r#type
+        && parameters == content.parameters
+        && published.icon_id == content.icon_id
+        && published.uses_browser == content.uses_browser
+}
+
+/// `scripts.v1` declares the same parameter as `admin.v1`, field for field.
+impl From<proto::scripts::ScriptParameter> for ScriptParameter {
+    fn from(parameter: proto::scripts::ScriptParameter) -> Self {
+        ScriptParameter {
+            label: parameter.label,
+            placeholder: parameter.placeholder,
+            r#type: parameter.r#type,
+            required: parameter.required,
+            secret: parameter.secret,
+            choices: parameter
+                .choices
+                .into_iter()
+                .map(|choice| script_parameter::Choice {
+                    value: choice.value,
+                    label: choice.label,
+                })
+                .collect(),
         }
     }
 }

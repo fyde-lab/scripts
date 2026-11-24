@@ -8,9 +8,10 @@ const BUF_MODULE: &str = "buf.build/fyde-lab/api";
 /// `fyde-sdk`'s own build script reads.
 const PROTO_DIR_ENV: &str = "FYDE_PROTO_DIR";
 
-/// Compiles the two gRPC services `publish` calls directly: `users.v1` (to
-/// log in and out) and `admin.v1` (to write scripts and icons). Only their
-/// clients: this program never serves them.
+/// Compiles the gRPC services `publish` calls directly: `users.v1` (to log
+/// in and out), `admin.v1` (to write scripts and icons) and `scripts.v1` (to
+/// read a published script back, so an unchanged one isn't rewritten). Only
+/// their clients: this program never serves them.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proto_dir = match std::env::var_os(PROTO_DIR_ENV) {
         Some(dir) => {
@@ -30,6 +31,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &[
                 proto_dir.join("users/v1/users.proto"),
                 proto_dir.join("admin/v1/admin.proto"),
+                proto_dir.join("scripts/v1/scripts.proto"),
             ],
             &[proto_dir],
         )?;
