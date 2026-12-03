@@ -3,6 +3,9 @@
 //! admin account may call. Talks gRPC to the server directly rather than
 //! through `fyde-sdk`'s `Client`: logging in (OPAQUE, over `users.v1`) is the
 //! only other thing it needs, and there's nothing worth keeping locally.
+//!
+//! Also the `admin-token` command, which runs the same admin login and
+//! prints the session's token instead of publishing with it.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -20,7 +23,7 @@ use tonic::service::interceptor::InterceptedService;
 use tonic::transport::{Channel, ClientTlsConfig, Endpoint};
 use tonic::{Code, Request, Status};
 
-use crate::{ManifestParameter, ManifestParameterType, PublishArgs};
+use crate::{LoginArgs, ManifestParameter, ManifestParameterType};
 
 mod proto {
     pub mod users {
@@ -47,6 +50,10 @@ use proto::users::{FinishLoginRequest, LogoutRequest, StartLoginRequest, finish_
 /// The name the session `publish` opens shows under in the account's
 /// session list.
 const DEVICE_NAME: &str = "fyde-scripts-publish";
+
+/// The name the session `admin-token` opens shows under in the account's
+/// session list, to find it again to revoke it.
+const ADMIN_TOKEN_DEVICE_NAME: &str = "fyde-scripts-admin-token";
 
 /// The `type` every script `publish` writes has.
 const SCRIPT_TYPE: &str = "scraper";
@@ -99,7 +106,7 @@ impl Interceptor for Bearer {
 
 /// The admin password: `--password`, or the first line of stdin (without its
 /// line ending) with `--password-stdin`. clap guarantees exactly one is set.
-fn password(args: &PublishArgs) -> Result<String> {
+fn password(args: &LoginArgs) -> Result<String> {
     if let Some(password) = &args.password {
         return Ok(password.clone());
     }
@@ -117,7 +124,7 @@ fn password(args: &PublishArgs) -> Result<String> {
 /// Logs into `args.server` as `args.username`, publishes every scraper, then
 /// logs out whether publishing succeeded or not, so a failed run doesn't
 /// leave a session open against the account's plan limit.
-pub async fn publish(args: PublishArgs) -> Result<()> {
+pub async fn publish(args: LoginArgs) -> Result<()> {
     let password = password(&args)?;
     let channel = connect(&args.server).await?;
 
@@ -125,6 +132,7 @@ pub async fn publish(args: PublishArgs) -> Result<()> {
         &mut UsersServiceClient::new(channel.clone()),
         &args.username,
         &password,
+        DEVICE_NAME,
     )
     .await
     .with_context(|| format!("logging in as {}", args.username))?;
@@ -154,6 +162,27 @@ pub async fn publish(args: PublishArgs) -> Result<()> {
     }
 }
 
+/// Logs into `args.server` as `args.username`, opening an admin session, and
+/// prints its token alone on stdout (so `$(cargo run -q -- admin-token ...)`
+/// captures just the token). Unlike `publish`, it doesn't log out: the token
+/// is the point, and it stays valid until the session is revoked.
+pub async fn admin_token(args: LoginArgs) -> Result<()> {
+    let password = password(&args)?;
+    let channel = connect(&args.server).await?;
+
+    let token = login(
+        &mut UsersServiceClient::new(channel),
+        &args.username,
+        &password,
+        ADMIN_TOKEN_DEVICE_NAME,
+    )
+    .await
+    .with_context(|| format!("logging in as {}", args.username))?;
+
+    println!("{token}");
+    Ok(())
+}
+
 async fn connect(url: &str) -> Result<Channel> {
     let mut endpoint =
         Endpoint::from_shared(url.to_string()).with_context(|| format!("invalid URL {url}"))?;
@@ -168,12 +197,14 @@ async fn connect(url: &str) -> Result<Channel> {
         .with_context(|| format!("connecting to {url}"))
 }
 
-/// Runs the OPAQUE login exchange, returning the new session's token. The
-/// password never leaves this process.
+/// Runs the OPAQUE login exchange, opening an admin session listed as
+/// `device_name`, and returns its token. The password never leaves this
+/// process.
 async fn login(
     users: &mut UsersServiceClient<Channel>,
     username: &str,
     password: &str,
+    device_name: &str,
 ) -> Result<String> {
     let start = ClientLogin::<FydeCipherSuite>::start(&mut OsRng, password.as_bytes())
         .map_err(|err| anyhow!("failed to start the OPAQUE login: {err}"))?;
@@ -212,11 +243,11 @@ async fn login(
         .finish_login(FinishLoginRequest {
             login_id: started.login_id,
             opaque_upload,
-            device_name: DEVICE_NAME.to_string(),
+            device_name: device_name.to_string(),
             replace_session_id: String::new(),
-            // Only an admin may publish, so open an admin session: it doesn't
-            // count toward the plan's session limit, so publishing never
-            // needs another device logged out first.
+            // Both callers need admin rights, so open an admin session: it
+            // doesn't count toward the plan's session limit, so logging in
+            // never needs another device logged out first.
             admin_session: true,
         })
         .await;
@@ -229,7 +260,7 @@ async fn login(
             bail!("invalid username or password")
         }
         Err(status) if status.code() == Code::PermissionDenied => {
-            bail!("only an admin account may publish scripts")
+            bail!("only an admin account may open an admin session")
         }
         Err(status) => return Err(status).context("finishing the login"),
     };
@@ -237,8 +268,7 @@ async fn login(
     match finished.result {
         Some(finish_login_response::Result::Succeeded(succeeded)) => Ok(succeeded.session_token),
         Some(finish_login_response::Result::SessionLimitReached(limit)) => bail!(
-            "the account already has {} open session(s), its plan's limit: log one out before \
-             publishing",
+            "the account already has {} open session(s), its plan's limit: log one out first",
             limit.max_sessions
         ),
         None => bail!("the server's login response carries no result"),
