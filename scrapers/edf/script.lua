@@ -16,6 +16,11 @@
 -- listed, but each row's `getBillPDF` GET (`/services/rest/document/getDocumentGetXByData`)
 -- never answers and the row stays on "Téléchargement..." - only a run that just logged in
 -- downloads. Entering via `sasServlet?processus=TDB` instead of the dashboard didn't help.
+-- UNCONFIRMED (2026-12): two app runs on 2026-11-22 stayed on the e-mail step after both
+-- clicks, with no field error; the report's page text was only the `<noscript>` block, so why
+-- is unknown. Each field is now filled until its step's "Suivant" is enabled
+-- (`fill_until_enabled`), and XUI's own failure displays (`REFUSED`) end the run with the
+-- page's visible text.
 
 local M = {}
 
@@ -44,6 +49,17 @@ local LOGGED_IN = { "logged_in", selector = "a.accessPage[href*='factures-et-pai
 local OTP_CHOICE = { "otp_choice", selector = ".auth #title-hotp3" }
 local OTP_CODE = { "otp_code", selector = "#code-seizure__field" }
 local BAD = { "bad", selector = ".field-container--error" }
+-- XUI (main.js) reports a failed REST call as a `#messages` alert and, past the first stage,
+-- routes to its failure view (ReturnToLoginTemplate's `data-return-to-login-page` link).
+local REFUSED = { "refused", selector = "#messages .alert-danger, [data-return-to-login-page]" }
+
+-- The page's visible text. Every XUI page's body starts with a `<noscript>` "JavaScript requis"
+-- block that the HTML parser reads as text, so `page_text` only ever shows that.
+local function visible_text()
+  local html = page_html():gsub("<noscript.-</noscript>", ""):gsub("<script.-</script>", "")
+  local body = fyde.html.select(html, "body")[1]
+  return body and body.text or ""
+end
 
 -- "email" or "sms" (a few aliases accepted), from the `otp_channel` parameter.
 local function otp_channel(params)
@@ -66,10 +82,24 @@ local function fill_step(selector, value)
   fyde.browser:fill("#idToken1", value)
 end
 
+-- A step's "Suivant" does nothing while it has the `disabled` class, which the step's JS
+-- (username2.js, password2.js) only drops on an input event from its field: a fill made before
+-- that JS is bound leaves it disabled for good. Fills again until it's enabled.
+local function fill_until_enabled(selector, value, button)
+  for _ = 1, 10 do
+    fill_step(selector, value)
+    if present(button .. ":not(.disabled)") then
+      return
+    end
+    sleep(1000)
+  end
+  fyde.log.warn(button .. " is still disabled after filling " .. selector)
+end
+
 -- HOTPcust3: picks the radio matching `channel` and sends the code.
 local function send_code(channel)
   if wait_state({ { "choices", selector = ".atomx-group-container label[for]" } }, 15000) ~= "choices" then
-    fail(MFA_FAILED, "EDF verification page shows no contact to send the code to: " .. page_text():sub(1, 200))
+    fail(MFA_FAILED, "EDF verification page shows no contact to send the code to: " .. visible_text():sub(1, 200))
   end
   local offered = {}
   for _, label in ipairs(fyde.html.select(page_html(), ".atomx-group-container label[for]")) do
@@ -114,11 +144,12 @@ local function login(params)
   if present("#popin_tc_privacy_button") then
     fyde.browser:click("#popin_tc_privacy_button") -- cookie popin: "Continuer sans accepter"
   end
-  fill_step("#email", params.username)
-  local after_email = { { "password", selector = "#password2-password-field" }, OTP_CHOICE, BAD }
+  local after_email = { { "password", selector = "#password2-password-field" }, OTP_CHOICE, BAD, REFUSED }
+  fill_until_enabled("#email", params.username, "#username-next-button")
   click_first({ "#username-next-button > span", "#username-next-button" })
   local state = wait_state(after_email, 10000)
   if not state and present("#email") then
+    fill_until_enabled("#email", params.username, "#username-next-button")
     click_first({ "#username-next-button > span", "#username-next-button" })
     state = wait_state(after_email, 30000)
   end
@@ -126,24 +157,27 @@ local function login(params)
     fail(INVALID_CREDENTIALS, "unknown e-mail")
   end
   if state == "password" then
-    fill_step("#password2-password-field", params.password)
+    fill_until_enabled("#password2-password-field", params.password, "#password2-next-button")
     click_first({ "#password2-next-button > span", "#password2-next-button" })
-    state = wait_state({ LOGGED_IN, OTP_CHOICE, OTP_CODE, BAD }, 45000)
+    state = wait_state({ LOGGED_IN, OTP_CHOICE, OTP_CODE, BAD, REFUSED }, 45000)
     if state == "bad" then
       fail(INVALID_CREDENTIALS)
     end
+  end
+  if state == "refused" then
+    error("EDF refused the login - page says: " .. visible_text():sub(1, 300))
   end
   if state == "otp_choice" then
     send_code(channel)
     state = wait_state({ OTP_CODE, { "locked", selector = ".atomx-notification--error:not(.hide)" } }, 30000)
     if state ~= "otp_code" then
-      fail(MFA_FAILED, "EDF did not send the code: " .. page_text():sub(1, 200))
+      fail(MFA_FAILED, "EDF did not send the code: " .. visible_text():sub(1, 200))
     end
   end
   if state == "otp_code" then
     enter_code()
   elseif state ~= "logged_in" then
-    error("EDF login did not complete - page says: " .. page_text():sub(1, 300))
+    error("EDF login did not complete - page says: " .. visible_text():sub(1, 300))
   end
 end
 
