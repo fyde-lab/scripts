@@ -17,7 +17,9 @@
 --      for its token before submitting.
 --   3. Valid credentials lead to a 2FA screen ("Vérifions votre identité") offering an SMS code
 --      via `button[data-testid=MiniCTA]`, then 8 one-digit `pin-input-<id>-N` boxes and an
---      "Envoyer" submit button - `submit_otp` asks for the code through `ask_code`. A rejected
+--      "Envoyer" submit button - `submit_otp` asks for the code through `ask_code` and pastes it
+--      into the first box (the page's JS mangles a code typed box by box by a script; see
+--      `submit_otp`, unconfirmed with a real code since that change). A rejected
 --      username/password shows "Identifiant ou mot de passe incorrect" on the login form (seen
 --      via tests/login_smoke.sh), failing the run with `INVALID_CREDENTIALS`; a wrong SMS code
 --      leaves the boxes on screen and fails it with `MFA_FAILED`.
@@ -85,6 +87,9 @@ local SMS_CHANNEL_BUTTON = "button[data-testid=MiniCTA]"
 -- One box per digit (Chakra PinInput), each with its own generated `pin-input-<id>-N` id.
 local OTP_BOXES = "input[id^='pin-input-']"
 local OTP_SUBMIT = "main button[type=submit]"
+-- The `MFA_BAD_CODE` alert ("Veuillez vérifier le code de validation.", in the site's JS and
+-- seen after a rejected code), matched sans accents.
+local BAD_CODE = { "bad_code", text = { "rifier le code de validation" } }
 
 -- One per claim on /remboursements, `href="/document/refunds?id=<claim id>"`.
 local REFUND_LINK = "a[data-testid=refund-download-button]"
@@ -140,8 +145,16 @@ end
 
 local function submit_otp()
   fyde.progress.step("waiting_for_verification_code")
-  fyde.browser:click(SMS_CHANNEL_BUTTON)
-  if wait_state({ { "boxes", selector = OTP_BOXES } }, TIMEOUT_MS) ~= "boxes" then
+  -- `/mfa` renders its "Vérifions votre identité" title at once but only a spinner until
+  -- `GET /api/mfa` returns the channels, so wait for the SMS button (or for the code boxes,
+  -- should the site skip the channel choice) instead of clicking it right away.
+  local state = wait_state({ { "boxes", selector = OTP_BOXES }, { "channel", selector = SMS_CHANNEL_BUTTON } },
+    TIMEOUT_MS)
+  if state == "channel" then
+    fyde.browser:click(SMS_CHANNEL_BUTTON)
+    state = wait_state({ { "boxes", selector = OTP_BOXES } }, TIMEOUT_MS)
+  end
+  if state ~= "boxes" then
     error("the SMS code form never showed up - page says: " .. page_text())
   end
 
@@ -150,16 +163,20 @@ local function submit_otp()
   if #code ~= #boxes then
     fail(MFA_FAILED, string.format("expected a %d-digit code, got %d characters", #boxes, #code))
   end
-  for i, box in ipairs(boxes) do
-    fyde.browser:fill("#" .. box.attrs.id, code:sub(i, i))
-  end
+  -- The whole code goes into the first box, as a paste: Chakra's PinInput spreads it over
+  -- every box and the page's code hook takes it in one go, submitting it. Typing it a box at
+  -- a time this fast (as `fill` does) leaves that hook's 100 ms "still typing" timer from the
+  -- 7th digit running: it fires after the 8th and resets the code to 7 digits, which the page
+  -- then posts again and gets `MFA_BAD_CODE` for.
+  fyde.browser:fill("#" .. boxes[1].attrs.id, code)
+  -- The page submits by itself on the last digit; the button only re-flags a complete code.
   if present(OTP_SUBMIT) then
     fyde.browser:click(OTP_SUBMIT)
   end
 
-  -- A rejected code leaves the boxes on screen under a "code sent" notice - the page's text
-  -- changes either way, so only reaching the dashboard means the code was accepted.
-  if wait_state({ LOGGED_IN }, TIMEOUT_MS) ~= "logged_in" then
+  -- A rejected code leaves the boxes on screen under the `MFA_BAD_CODE` alert; only reaching
+  -- the dashboard means the code was accepted.
+  if wait_state({ LOGGED_IN, BAD_CODE }, TIMEOUT_MS) ~= "logged_in" then
     fail(MFA_FAILED, "code rejected - page says: " .. page_text())
   end
 end
