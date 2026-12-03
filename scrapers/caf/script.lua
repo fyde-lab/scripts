@@ -34,7 +34,10 @@
 --      semantics of its own - it's just redeemed by the next GET's query string) plus a second,
 --      `scope: "usagers"` `accesToken` the HAR shows going completely unused afterwards (no later
 --      request carries it anywhere) - likely meant for a native-app flow this web login doesn't
---      use, so this script doesn't send it either.
+--      use, so this script doesn't send it either. Since 2026-11 it can also answer `codeRetour:
+--      0` with both `null` (seen in a real run's report): the login app's JS then opens step 5
+--      without a `ccode`, the session riding on cookies (an `access_token` one, per the JS) -
+--      handled the same way here, but **not yet confirmed against a real account**.
 --   5. `GET https://wwwd.caf.fr/wpc-connexionportail-web/s/AccesPortail?ccode=<ccode>` - a 302
 --      that plants the real portal session (`LtpaToken2`, `JSESSIONID`, `CFSESSIONID` - classic
 --      IBM WebSphere Portal cookies, confirmed via the HAR's `Set-Cookie` headers) and redirects
@@ -220,32 +223,28 @@ local function login(params)
       fyde.log.warn("one-time code rejected: " .. verify_resp.body)
       error("MFA_FAILED", 0)
     end
+    -- Since 2026-11 a successful `verifier_otp_saisi` can answer `ccode: null, accesToken: null`
+    -- (report 01a203db). The login app (connect.caf.fr's main-*.js, `etapeConnexion`) then
+    -- reads its token from an `access_token` cookie instead, and `creerConnexion` ->
+    -- `redirectPagePortailCible(ccode)` opens AccesPortail with `?ccode=` only when it has one:
+    -- the session rides on the cookies this call set, so carry on without a ccode.
     ccode = verify.ccode
     if not ccode then
-      error("verifier_otp_saisi response had no ccode: " .. verify_resp.body)
+      fyde.log.info("verifier_otp_saisi returned no ccode - opening AccesPortail without one")
     end
   else
-    -- Neither an MFA step nor a ccode - rather than assume this is an error, check whether
-    -- connexion_personne's own response already left us logged in (e.g. it may set the portal
-    -- session cookies directly in some account states, with no separate ccode/AccesPortail
-    -- redemption needed - unconfirmed, since every login seen so far has gone through one of the
-    -- two branches above, but worth checking before giving up).
-    fyde.log.info("connexion_personne returned neither an MFA step nor a ccode - checking "
-      .. "whether it logged us in directly")
-    local check_resp = fyde.http.get(DASHBOARD_URL)
-    if check_resp.body:find(LOGGED_IN_TITLE_MARKER, 1, true) then
-      fyde.log.info("logged in directly, no ccode/AccesPortail step needed")
-      return
-    end
-    error(
-      "connexion_personne returned neither an MFA step nor a ccode, and the dashboard doesn't "
-      .. "show the logged-in title marker either - the site changed in a way this script "
-      .. "doesn't handle yet: " .. connexion_resp.body
-    )
+    -- No MFA step and no ccode: the login app goes to AccesPortail without a ccode in that case
+    -- too (`etapeConnexion` -> `creerConnexion`, see above), so do the same.
+    fyde.log.info("connexion_personne returned neither an MFA step nor a ccode - opening "
+      .. "AccesPortail without one")
   end
 
   fyde.progress.step("logging_in")
-  local acces_resp = fyde.http.get(ACCES_PORTAIL_URL .. "?ccode=" .. ccode)
+  local acces_url = ACCES_PORTAIL_URL
+  if ccode then
+    acces_url = acces_url .. "?ccode=" .. ccode
+  end
+  local acces_resp = fyde.http.get(acces_url)
   fyde.log.info(string.format(
     "GET %s -> status %d, landed on %s", ACCES_PORTAIL_URL, acces_resp.status, acces_resp.url
   ))
