@@ -1,105 +1,86 @@
--- Scraper for Trainline (thetrainline.com): downloads the purchase/refund proofs of every
--- booking.
+-- Scraper for Trainline (thetrainline.com): login only for now, documents not ported yet.
 --
--- The JSON API
--- `api/v5_1/account/signin` takes the email/password form (HTTP 422 = bad credentials) and
--- answers `meta.token`, sent afterwards as `Authorization: Token token="<token>"`. Bookings:
--- `api/v5_1/pnrs` then `api/v5_1/pnrs?date=<first day of the month before the oldest
--- sort_date>` while `proofs` keeps coming; each proof with a `url` is a PDF. The token is kept
--- in fyde.session so the next run can skip the login while it's still accepted. Trainline
--- has since changed its login (captcha, SPA), so this API may be gone. Unverified (see
--- README.md).
+-- The old JSON API (`api/v5_1/account/signin`, `api/v5_1/pnrs`, token in an `Authorization`
+-- header) is gone: both answer HTTP 404 (seen in a run report and with a plain GET). The login
+-- is now the `/my-account/login` SPA (its bundle `common-pages-LoginPage.*.chunk.js`), which
+-- talks to a cookie-based login service, read from its JS bundles:
+-- - `POST /login-service/api/login` with JSON `{"email", "password"}`: any 2xx is a success
+--   (the session lives in cookies), HTTP 403 is "badCredentials", anything else a server error.
+--   DataDome (`dd.thetrainline.com/tags.js`) also answers 403, with a captcha-delivery.com body:
+--   that one is reported as a block, not as bad credentials.
+-- - `GET /login-service/v6/user`: HTTP 204 when logged out (seen live), the user as JSON (a
+--   string `email`, a numeric `id`) when logged in: the session check.
+-- None of this has been run against the live site yet (no runner binary at hand when it was
+-- written), nor with a real account.
+-- Documents: bookings are listed by the authenticated `/my-account/bookings/past` page (not
+-- visible without an account); its bundle downloads VAT invoices from
+-- `/my-account/api/vat-invoice/orders/<orderId>/products/<productId>/documents/<documentId>`,
+-- but where those ids come from isn't known - not ported: a successful login stops with an
+-- explicit error. See README.md.
 
 local M = {}
 
-local BASE = "https://www.thetrainline.com/"
+local BASE = "https://www.thetrainline.com"
+local LOGIN_PAGE_URL = BASE .. "/fr/my-account/login"
+local LOGIN_URL = BASE .. "/login-service/api/login"
+local USER_URL = BASE .. "/login-service/v6/user"
+local JSON = { Accept = "application/json" }
 
 local helpers = fyde.helpers
 local INVALID_CREDENTIALS = helpers.INVALID_CREDENTIALS
 local fail = helpers.fail
 local json_or_nil = helpers.json_or_nil
-local save_pdf = helpers.save_pdf
 
-local function api(path, token)
-  local resp = fyde.http.get(BASE .. path, { Authorization = 'Token token="' .. token .. '"', Accept = "application/json" })
-  return resp.status, json_or_nil(resp.body)
+local function blocked(body)
+  local text = tostring(body or "")
+  return text:find("captcha-delivery.com", 1, true) or text:lower():find("datadome", 1, true)
+end
+
+local function current_user()
+  local resp = fyde.http.get(USER_URL, JSON)
+  local user = resp.status == 200 and json_or_nil(resp.body)
+  if user and type(user.email) == "string" then
+    return user
+  end
+  return nil
 end
 
 local function login(params)
   fyde.progress.step("logging_in")
-  local page = fyde.http.get(BASE)
-  if page.status >= 500 then
-    error("Trainline answered HTTP " .. page.status)
+  local page = fyde.http.get(LOGIN_PAGE_URL)
+  if blocked(page.body) then
+    error("Trainline's login page is behind a DataDome challenge (HTTP " .. page.status .. ")")
+  end
+  if page.status ~= 200 or not tostring(page.body):find("LoginPage", 1, true) then
+    error("Trainline login page not found (HTTP " .. page.status .. " from " .. LOGIN_PAGE_URL .. ")")
   end
   fyde.log.info("LOGIN_PAGE_FOUND")
-  local resp = fyde.http.post_form(BASE .. "api/v5_1/account/signin", { email = params.username, password = params.password }, { Accept = "application/json" })
-  if resp.status == 422 or resp.status == 401 then
+  local resp = fyde.http.post_json(LOGIN_URL, { email = params.username, password = params.password }, JSON)
+  if blocked(resp.body) then
+    error("Trainline sign-in was blocked by DataDome (HTTP " .. resp.status .. ")")
+  end
+  if resp.status == 403 then
     fail(INVALID_CREDENTIALS)
   end
-  local body = json_or_nil(resp.body)
-  local token = body and body.meta and body.meta.token
-  if not token then
-    error("Trainline sign-in answered HTTP " .. resp.status .. " without a token")
+  if resp.status < 200 or resp.status >= 300 then
+    error("Trainline sign-in answered HTTP " .. resp.status .. " from " .. LOGIN_URL)
   end
-  fyde.session.trainline_token = token
-  return token
-end
-
-local function previous_month(pnrs)
-  local oldest
-  for _, pnr in ipairs(pnrs or {}) do
-    local d = tostring(pnr.sort_date or ""):sub(1, 10)
-    if d ~= "" and (not oldest or d < oldest) then
-      oldest = d
-    end
+  local user = current_user()
+  if not user then
+    error("Trainline sign-in succeeded but " .. USER_URL .. " shows no signed-in user")
   end
-  if not oldest then
-    return nil
-  end
-  local y, m = tonumber(oldest:sub(1, 4)), tonumber(oldest:sub(6, 7))
-  m = m - 1
-  if m == 0 then
-    y, m = y - 1, 12
-  end
-  return string.format("%04d-%02d-01", y, m)
+  return user
 end
 
 function M.run(params)
   fyde.progress.step("checking_session")
-  local token = fyde.session.trainline_token
-  local status, page
-  if token then
-    status, page = api("api/v5_1/pnrs", token)
-  end
-  if status == 200 and page then
+  if current_user() then
     fyde.log.info("ALREADY_LOGGED_IN")
   else
-    token = login(params)
-    page = select(2, api("api/v5_1/pnrs", token))
+    login(params)
   end
-
-  fyde.progress.step("downloading_documents")
-  local seen = {}
-  for _ = 1, 200 do
-    if not (page and page.proofs and #page.proofs > 0) then
-      break
-    end
-    for _, proof in ipairs(page.proofs) do
-      if proof.url and not seen[proof.id or proof.url] then
-        seen[proof.id or proof.url] = true
-        local date = tostring(proof.created_at or ""):sub(1, 10)
-        save_pdf(proof.url, date .. "_trainline_" .. tostring(proof.id) .. ".pdf", {
-          name = (proof.type == "purchase" and "Achat" or "Remboursement") .. " Trainline " .. date,
-        })
-      end
-    end
-    local next_date = previous_month(page.pnrs)
-    if not next_date then
-      break
-    end
-    page = select(2, api("api/v5_1/pnrs?date=" .. next_date, token))
-  end
-  fyde.progress.step("done")
+  error("signed in to Trainline, but its bookings/documents API isn't ported yet - see this "
+    .. "script's header comment", 0)
 end
 
 return M
