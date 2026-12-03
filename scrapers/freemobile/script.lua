@@ -4,7 +4,7 @@
 -- A NextAuth
 -- login - `/account/v2/login/` for cookies, `/account/v2/api/auth/csrf` for `csrfToken`, then
 -- `/account/v2/api/auth/callback/credentials` with username (digits only)/password (HTTP 401 =
--- bad credentials), then the same endpoint with the SMS `codeOtp` (401 = wrong code, up to 3
+-- bad credentials, unless its `?error=` is INTERNAL_ERROR/LEGACY_LOGIN_ERROR), then the same endpoint with the SMS `codeOtp` (401 = wrong code, up to 3
 -- tries). Logged in when `/account/conso-et-factures` shows a "Déconnexion" button. Bills: the
 -- latest (`a[download]`, `h3[class*="font-bold"]` "... - <month> <year>") and older ones
 -- (`#invoices li`: `h3` month, `div > a` link), per line (`li.user a` when
@@ -61,7 +61,15 @@ local function login(params)
     json = "true",
   })
   if resp.status == 401 then
-    fail(INVALID_CREDENTIALS)
+    -- NextAuth answers `{"url": ".../error?error=<code>"}`; the login page shows "Identifiant ou
+    -- mot de passe incorrect" for INVALID_CREDENTIALS / TWO_ATTEMPTS_LEFT / ONE_ATTEMPT_LEFT
+    -- (ACCOUNT_BLOCKED after too many), but only a generic error for these two.
+    local url = (json_or_nil(resp.body) or {}).url
+    local code = type(url) == "string" and url:match("[?&]error=([%w_]+)") or nil
+    if code == "INTERNAL_ERROR" or code == "LEGACY_LOGIN_ERROR" then
+      error("Free Mobile login failed on its side (" .. code .. ")")
+    end
+    fail(INVALID_CREDENTIALS, code)
   elseif resp.status >= 400 then
     error("Free Mobile login answered HTTP " .. resp.status)
   end
