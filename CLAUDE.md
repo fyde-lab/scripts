@@ -29,6 +29,7 @@ cargo run -- list                            # every scraper with its manifest n
 cargo run -- status [name...]                # print manifest `status` objects
 cargo run -- status-table                    # regenerate README.md's status table
 cargo run -- publish --username U --password-stdin [--server URL]   # publish every scraper as a public script (admin account; password on stdin, or --password P)
+cargo run -q -- admin-token --username U --password-stdin [--server URL]   # open an admin session and print its token (e.g. the admin MCP's bearer token); never logs out
 tests/login_smoke.sh [name...]               # live-site smoke test with fake credentials (writes manifest status)
 ```
 

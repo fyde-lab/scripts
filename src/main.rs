@@ -33,7 +33,14 @@ enum Command {
     /// server as a public script, through its admin API
     /// (`admin.v1.AdminService`, called directly over gRPC): the account
     /// must be an admin.
-    Publish(PublishArgs),
+    Publish(LoginArgs),
+
+    /// Logs into a fyde server as an admin and prints the new admin
+    /// session's token on stdout, for clients that authenticate with it as a
+    /// bearer token (e.g. the server's admin MCP endpoint). The session is
+    /// left open: revoke it from the account's session list when it's no
+    /// longer needed.
+    AdminToken(LoginArgs),
 
     /// Loads every `scrapers/<name>/script.lua` through the same restricted
     /// Lua 5.4 stdlib `../sdk/src/domains/scrapers/service.rs`'s
@@ -107,18 +114,19 @@ struct RunArgs {
     visible: bool,
 }
 
+/// How `publish` and `admin-token` log into the server as an admin.
 #[derive(Parser)]
-struct PublishArgs {
-    /// Base URL of the fyde server to publish the scripts to.
+struct LoginArgs {
+    /// Base URL of the fyde server to log into.
     #[arg(long, default_value = "http://127.0.0.1:40051")]
     server: String,
 
-    /// Username of the admin account to authenticate the publish as.
+    /// Username of the admin account to log in as.
     #[arg(long)]
     username: String,
 
-    /// Password of the admin account to authenticate the publish as. Visible
-    /// in the process list and shell history: prefer `--password-stdin`.
+    /// Password of the admin account to log in as. Visible in the process
+    /// list and shell history: prefer `--password-stdin`.
     #[arg(long, required_unless_present = "password_stdin")]
     password: Option<String>,
 
@@ -390,6 +398,7 @@ async fn main() -> Result<()> {
     match cli.command {
         Some(Command::Run(args)) => run(args).await,
         Some(Command::Publish(args)) => publish::publish(args).await,
+        Some(Command::AdminToken(args)) => publish::admin_token(args).await,
         Some(Command::Check) => check(),
         Some(Command::List) => list(),
         Some(Command::Status(args)) => status(args),
