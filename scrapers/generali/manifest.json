@@ -8,7 +8,8 @@
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [
-    "generali.fr"
+    "generali.fr",
+    "generalifrprod-prod.apigee.net"
   ],
   "parameters": {
     "username": {
