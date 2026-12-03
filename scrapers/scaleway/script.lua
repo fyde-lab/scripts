@@ -1,17 +1,23 @@
 -- Scraper for Scaleway (scaleway.com), the cloud provider: downloads the paid invoices.
 --
--- `api.scaleway.com/account/v2/login`
--- takes {email, password, captcha} (the original implementation solved the console's reCAPTCHA through a paid
--- service - not available here, so the call is made without it and a captcha demand is
--- reported as such); a 403 "2FA_error" asks for the authenticator code, sent as `2FA_token` to
--- `/account/v2/login/jwt` (a refusal there = MFA_FAILED); "required passwordless auth for unknown
--- ip" (magic link) is unsupported; any other refusal = bad credentials. The answer's `token` is
--- the `X-Session-Token`; `iam/v1alpha1/users/<jwt.issuer_id>` gives the organization, whose
+-- Login is the console's two-step `account/v3` flow (the v2 `account/v2/login` and
+-- `/login/jwt` endpoints now answer 404; Scaleway's audit-trail docs list
+-- `POST /account/v3/login-session` and `POST /account/v3/login`):
+-- `login-session` takes {password = {email, password, captcha}} and answers the session's `id`
+-- (the original implementation solved the console's reCAPTCHA through a paid service - not
+-- available here, so the call is made without it and a captcha demand is reported as such);
+-- a refusal there = bad credentials, but a 404/405/429/5xx is the API failing, never a
+-- verdict on the password. `login` takes {login_session_id, otp} and answers {token, jwt}; a
+-- refusal mentioning the OTP/MFA asks for the authenticator code and retries with `otp` (a
+-- refusal then = MFA_FAILED). The refusals' exact wording is unverified: only the routes and
+-- request/response fields are confirmed (public API definitions, GET probes). "passwordless
+-- auth for unknown ip" (magic link) is unsupported. The answer's `token` is the
+-- `X-Session-Token`; `iam/v1alpha1/users/<jwt.issuer_id>` gives the organization, whose
 -- invoices are listed by `billing/v1/invoices?organization_id=...` (paid ones downloaded with
--- `?format=pdf`). The original implementation deleted its session JWT at the end (DELETE
--- `iam/v1alpha1/jwts/<jti>`); fyde.http has no DELETE, so the JWT is kept in fyde.session instead
--- and reused by the next run while the users endpoint still accepts it. Unverified (see
--- README.md).
+-- `?format=pdf`; unverified since the v3 switch). The original implementation deleted its
+-- session JWT at the end (DELETE `iam/v1alpha1/jwts/<jti>`); fyde.http has no DELETE, so the
+-- JWT is kept in fyde.session instead and reused by the next run while the users endpoint
+-- still accepts it. Unverified (see README.md).
 
 local M = {}
 
@@ -22,33 +28,53 @@ local INVALID_CREDENTIALS = helpers.INVALID_CREDENTIALS
 local MFA_FAILED = helpers.MFA_FAILED
 local fail = helpers.fail
 local contains = helpers.contains
+local contains_any = helpers.contains_any
 local ask_code = helpers.ask_code
 local json_or_nil = helpers.json_or_nil
 local save_pdf = helpers.save_pdf
 
+-- A status that says the API itself failed (gone, wrong method, throttled, down), never
+-- that the credentials are wrong.
+local function check_api(resp, what)
+  local status = resp.status
+  if status >= 500 or status == 404 or status == 405 or status == 429 then
+    error("Scaleway " .. what .. " answered HTTP " .. status)
+  end
+end
+
 local function login(params)
   fyde.progress.step("logging_in")
-  local body = { email = params.username, password = params.password }
-  local resp = fyde.http.post_json(API .. "/account/v2/login", body)
-  if resp.status >= 500 then
-    error("Scaleway answered HTTP " .. resp.status)
-  end
+  local resp = fyde.http.post_json(API .. "/account/v3/login-session", {
+    password = { email = params.username, password = params.password },
+  })
+  check_api(resp, "login session")
   fyde.log.info("LOGIN_PAGE_FOUND")
   local data = json_or_nil(resp.body) or {}
-  if resp.status == 403 and contains(resp.body, "2FA_error") then
-    body["2FA_token"] = ask_code("Code de double authentification Scaleway")
-    resp = fyde.http.post_json(API .. "/account/v2/login/jwt", body)
-    data = json_or_nil(resp.body) or {}
-    if resp.status >= 400 or not data.token then
-      fail(MFA_FAILED, data.message)
-    end
-  elseif resp.status >= 400 then
+  if resp.status >= 400 then
     if contains(resp.body, "captcha") then
       error("Scaleway asks for a captcha, which this scraper can't solve")
     elseif contains(resp.body, "passwordless auth for unknown ip") then
       error("Scaleway asks for a magic-link login from this IP (not supported)")
     end
     fail(INVALID_CREDENTIALS, data.message)
+  end
+  if not data.id then
+    error("Scaleway login session answered no id")
+  end
+  local body = { login_session_id = data.id }
+  resp = fyde.http.post_json(API .. "/account/v3/login", body)
+  check_api(resp, "login")
+  data = json_or_nil(resp.body) or {}
+  if resp.status >= 400 and contains_any(resp.body, { "otp", "mfa", "2fa" }) then
+    body.otp = ask_code("Code de double authentification Scaleway")
+    resp = fyde.http.post_json(API .. "/account/v3/login", body)
+    check_api(resp, "login")
+    data = json_or_nil(resp.body) or {}
+    if resp.status >= 400 or not data.token then
+      fail(MFA_FAILED, data.message)
+    end
+  elseif resp.status >= 400 then
+    error("Scaleway login answered HTTP " .. resp.status .. ": " .. tostring(data.message))
   end
   if not data.token then
     error("Scaleway login answered no token")
