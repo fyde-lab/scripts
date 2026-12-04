@@ -30,11 +30,15 @@ or refute is a wasted iteration.
   evidence; if one doesn't show something, add a check that will make the next one show it.
 - **Never read `secret.json`** (or `secret*.json`, `data/cookies/`, `data/session/`): you don't need
   them, and they hold real credentials and sessions.
-- **The checks must never leak user data.** Reports are stored on the server and read by admins.
-  Log only facts about the page's *shape*: HTTP status, a URL's host and path (never its query,
-  never a full URL), counts of selector matches, whether a marker/form/field is present, a page's
-  `<title>`, the names of form fields or JSON keys. Never log credentials, cookie or token values,
-  response bodies, document names or contents, names, addresses, amounts, account numbers.
+- **Checks may log what the page really says.** Before a report is uploaded, a model redacts
+  the personal data (names, addresses, account numbers, amounts...) it contains, so a check can
+  log full URLs, page HTML, response bodies and JSON answers: that is usually the fastest way to
+  see what the script is up against. Two limits remain:
+  - never log the script's `parameters` (the user's credentials) nor cookie, token or session
+    values: they are secrets, not personal data, and a redactor may not recognise them;
+  - a report is at most 1 MiB and loses entries *from its middle* when longer, so log excerpts
+    (the relevant element's outer HTML, the first few KB of a body, `body:sub(1, 4000)`) rather
+    than whole pages, and only around the step being debugged.
 - **Checks never change the outcome.** They only log: no `pcall` swallowing an error, no new
   `error(...)`, no early return. A failure must still fail with its own error, so the report's
   `outcome` and `error_code` stay true.
@@ -118,18 +122,20 @@ question about the change and the step right after it:
 ```lua
 -- FIX_CHECK 3: did the new selector find the login form, and what does the page after it look like?
 fyde.log.info("FIX_CHECK 3: login forms found = " .. #fyde.html.select(page.body, "form#login"))
-fyde.log.info("FIX_CHECK 3: after submit status = " .. res.status .. ", path = " .. (res.url:match("^https?://[^/]+([^?#]*)") or "?"))
-fyde.log.info("FIX_CHECK 3: error banner present = " .. tostring(#fyde.html.select(res.body, ".alert-error") > 0))
+fyde.log.info("FIX_CHECK 3: after submit status = " .. tostring(res.status) .. ", url = " .. tostring(res.url))
+local main = fyde.html.select(res.body or "", "main")[1]
+fyde.log.info("FIX_CHECK 3: page after submit = " .. (main and main.html or (res.body or "")):sub(1, 4000))
 ```
 
 Good checks:
 
 - confirm the change itself (the selector now matches, the status is 200, the host is reached);
 - **look one step ahead**, so the next report already holds what the next iteration needs (the
-  candidate selectors or markers on the next page and how many each matches, the names of its
-  forms' fields, the keys of a JSON answer, the title of the page reached);
+  URL and an excerpt of the next page's HTML or JSON, the candidate selectors or markers on it
+  and how many each matches, its forms' HTML);
 - are guarded so they can't raise themselves (`tostring`, `#(... or {})`, `or "?"`);
-- respect the privacy rule above: shape, never content.
+- respect the limits above: no credentials or cookie/token values, excerpts rather than whole
+  pages.
 
 Keep earlier iterations' checks while their step is still in question; remove those whose answer
 is settled (confirmed and moved past), so the script doesn't accumulate noise.
