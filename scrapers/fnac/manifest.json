@@ -27,14 +27,14 @@
     }
   },
   "status": {
-    "state": "wip",
-    "last_updated": "2026-10-11",
+    "state": "broken",
+    "last_updated": "2026-12-04",
     "login_page_found": "failed",
     "invalid_credentials_detected": "failed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": "DataDome, Akamai Bot Manager",
     "antibot_status": "blocking",
-    "notes": "Browser login; documents come on the next run (cookies reach fyde.http then); Smoke: login form not found (Datadome?)"
+    "notes": "fix-script iteration 1 (FIX_CHECK 1): v2/v3 production reports fail at login with 'Fnac login form not found' after 30s on secure.fnac.com/identity/gateway/signin - no email/password input and no captcha-delivery.com marker in the webview HTML; the HTTP session check gets 403. FIX_CHECK 1 logs both pages (title, counts, iframes, script srcs, body excerpt) to identify the wall."
   }
 }

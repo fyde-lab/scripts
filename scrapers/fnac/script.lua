@@ -33,8 +33,43 @@ local wait_state = helpers.wait_state
 local fill_first = helpers.fill_first
 local click_first = helpers.click_first
 
+-- FIX_CHECK 1: what does a page look like (antibot stub, form in an iframe, other markup)?
+local function fix_check_page(label, html)
+  html = html or ""
+  local count = function(selector)
+    return tostring(#(fyde.html.select(html, selector) or {}))
+  end
+  local title = fyde.html.select(html, "title")[1]
+  fyde.log.info("FIX_CHECK 1: " .. label .. " html length = " .. tostring(#html)
+    .. ", title = " .. (title and trim(title.text or "") or "?")
+    .. ", captcha-delivery = " .. tostring(html:find("captcha-delivery", 1, true) ~= nil)
+    .. ", 'Access Denied' = " .. tostring(html:find("Access Denied", 1, true) ~= nil))
+  fyde.log.info("FIX_CHECK 1: " .. label .. " counts: form = " .. count("form") .. ", input = " .. count("input")
+    .. ", input[type='email'] = " .. count("input[type='email']") .. ", input[name='email'] = " .. count("input[name='email']")
+    .. ", input[autocomplete='username'] = " .. count("input[autocomplete='username']")
+    .. ", input[type='text'] = " .. count("input[type='text']") .. ", input[type='password'] = " .. count("input[type='password']")
+    .. ", button[type='submit'] = " .. count("button[type='submit']") .. ", iframe = " .. count("iframe"))
+  for i, frame in ipairs(fyde.html.select(html, "iframe") or {}) do
+    if i > 5 then break end
+    fyde.log.info("FIX_CHECK 1: " .. label .. " iframe " .. i .. " src = " .. tostring(frame.attrs.src or "?"))
+  end
+  local srcs = {}
+  for i, script in ipairs(fyde.html.select(html, "script[src]") or {}) do
+    if i > 15 then break end
+    srcs[#srcs + 1] = tostring(script.attrs.src)
+  end
+  fyde.log.info("FIX_CHECK 1: " .. label .. " script srcs = " .. table.concat(srcs, " | "))
+  local body = fyde.html.select(html, "body")[1]
+  fyde.log.info("FIX_CHECK 1: " .. label .. " body = " .. ((body and body.html) or html):sub(1, 4000))
+end
+
 local function logged_in_http()
   local page = fyde.http.get(ORDERS_URL .. "2")
+  -- FIX_CHECK 1: the session check got a 403: DataDome/Akamai stub, or Fnac's own page?
+  fyde.log.info("FIX_CHECK 1: session check status = " .. tostring(page.status) .. ", url = " .. tostring(page.url))
+  if page.status ~= 200 then
+    fix_check_page("session check", page.body)
+  end
   return page.status == 200 and page.url:find("GetOrders", 1, true) ~= nil and not has(page, "input[type='password']")
 end
 
@@ -78,12 +113,17 @@ local function login(params)
   fyde.browser:open(SIGNIN_URL)
   sleep(1500)
   if wait_past_datadome({ { "login", selector = "input[type='password'], input[type='email']" } }, 30000) ~= "login" then
+    -- FIX_CHECK 1: v3 timed out here with neither the form nor DataDome's marker: what is shown?
+    fix_check_page("signin page", page_html())
     if datadome_shown() or page_html() == "" then
       error("Fnac's sign-in page never showed its form: blocked by DataDome's device check (geo.captcha-delivery.com)")
     end
     error("Fnac login form not found")
   end
   fyde.log.info("LOGIN_PAGE_FOUND")
+  -- FIX_CHECK 1: one step ahead - the login form's markup, for the fill/submit selectors.
+  local form = fyde.html.select(page_html(), "form")[1]
+  fyde.log.info("FIX_CHECK 1: first form = " .. ((form and form.html) or "none"):sub(1, 4000))
   fill_first({ "input[type='email']", "input[name='email']" }, params.username)
   if not present("input[type='password']") then
     click_first({ "button[type='submit']" })
