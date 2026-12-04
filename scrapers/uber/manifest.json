@@ -26,14 +26,14 @@
     }
   },
   "status": {
-    "state": "wip",
-    "last_updated": "2026-10-11",
+    "state": "broken",
+    "last_updated": "2026-12-04",
     "login_page_found": "failed",
     "invalid_credentials_detected": "failed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": "Cloudflare, reCAPTCHA",
     "antibot_status": "present",
-    "notes": "2017-era flow, almost certainly outdated; Smoke: login form not found"
+    "notes": "2017-era flow is gone: login.uber.com/login redirects (301) to auth.uber.com/v2, which has no _csrf_token form (report v3, 2026-12-04). fix-script iteration 1 published only FIX_CHECK 1 logs describing the auth.uber.com/v2 page (forms, inputs, scripts, JS-app/antibot markers, body excerpt); waiting for a run to rebuild the login from them."
   }
 }
