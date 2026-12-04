@@ -28,6 +28,10 @@
 -- and the 11 monthly invoices. Not confirmed: several accounts/contracts, more than one invoice
 -- page (`maxPage`), non-télépéage contracts (charging, fuel), sub-invoices and Ixos documents
 -- (logged, not fetched). The contract documents (CGV, contrat, mandat) are not fetched.
+--
+-- Broken (2026-12-04, a desktop run): the captcha stayed ".UNACTIVATED" for 90s after the
+-- label click, which came before the widget's response input existed. Now waits for the widget
+-- to initialise before focusing the form (FIX_CHECK 1).
 
 local M = {}
 
@@ -132,6 +136,29 @@ end
 -- Login
 -- ---------------------------------------------------------------------------------------------
 
+local CAPTCHA_INPUT = 'input[name="frc-captcha-response"]'
+
+local function captcha_value(html)
+  local input = fyde.html.select(html, CAPTCHA_INPUT)[1]
+  return input and input.attrs.value or ""
+end
+
+-- FIX_CHECK 1: what the widget, its scripts and the focused label look like.
+local function log_captcha_widget(when)
+  local html = helpers.page_html()
+  local widget = fyde.html.select(html, ".frc-captcha")[1]
+  fyde.log.info("FIX_CHECK 1: " .. when .. ": captcha value = " .. tostring(captcha_value(html)))
+  fyde.log.info("FIX_CHECK 1: " .. when .. ": .frc-captcha = " .. (widget and widget.html or "(none)"):sub(1, 2000))
+  for _, script in ipairs(fyde.html.select(html, "script[src]")) do
+    local src = script.attrs.src or ""
+    if src:lower():find("friendly") or src:find("frc") then
+      fyde.log.info("FIX_CHECK 1: " .. when .. ": captcha script = " .. src:sub(1, 300))
+    end
+  end
+  local label = fyde.html.select(html, "label#mailLabel")[1]
+  fyde.log.info("FIX_CHECK 1: " .. when .. ": label#mailLabel = " .. (label and label.html or "(none)"):sub(1, 500))
+end
+
 -- Solves the login page's Friendly Captcha in the webview and returns its solution. The widget
 -- starts on the form's first `focusin`; until it's done, the hidden input holds a placeholder
 -- starting with "." (".UNACTIVATED", ".FETCHING", ...). `fyde.browser:click` is a DOM
@@ -139,13 +166,20 @@ end
 local function solve_captcha(login_url, username)
   fyde.browser:open(login_url)
   helpers.wait_state({ { "form", selector = "#username" } }, 30000)
+  -- The widget only listens for the form's `focusin` once its script has run and added the
+  -- response input (".UNACTIVATED"): focusing the form before that starts nothing.
+  local init_state = helpers.wait_state({ { "widget", selector = CAPTCHA_INPUT } }, 30000)
+  fyde.log.info("FIX_CHECK 1: widget input before the click = " .. tostring(init_state))
+  log_captcha_widget("before click")
   fyde.browser:fill("#username", username)
   fyde.browser:click("label#mailLabel")
+  helpers.sleep(3000)
+  fyde.log.info("FIX_CHECK 1: captcha value 3s after the click = " .. tostring(captcha_value(helpers.page_html())))
   local waited = 0
   repeat
-    local input = fyde.html.select(helpers.page_html(), 'input[name="frc-captcha-response"]')[1]
-    local value = input and input.attrs.value or ""
+    local value = captcha_value(helpers.page_html())
     if value ~= "" and value:sub(1, 1) ~= "." then
+      fyde.log.info("FIX_CHECK 1: captcha solved " .. tostring(waited) .. "ms after the 3s post-click wait")
       return value
     end
     if waited % 10000 == 0 then
@@ -154,6 +188,7 @@ local function solve_captcha(login_url, username)
     helpers.sleep(1000)
     waited = waited + 1000
   until waited >= 90000
+  log_captcha_widget("after 90s")
   error("the login page's Friendly Captcha was not solved within 90s")
 end
 
