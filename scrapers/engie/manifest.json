@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client ENGIE (particuliers.engie.fr) pour récupérer les factures et le justificatif de domicile.",
   "homepage": "https://particuliers.engie.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

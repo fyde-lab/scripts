@@ -98,13 +98,6 @@ struct RunArgs {
     #[arg(long, default_value = "secret.json")]
     secrets: PathBuf,
 
-    /// Force `debug_http_dump` on for every scraper run, regardless of what
-    /// each scraper's `manifest.json` sets it to - recording all
-    /// `fyde.http.get`/`post_form` response bodies in the run's debug
-    /// report. Use while actively debugging a scraper's HTTP traffic.
-    #[arg(long)]
-    dev: bool,
-
     /// Show the embedded browser window used by `fyde.browser` (e.g. for a
     /// script ported from `../doc-downloaders` that expects a human to log
     /// in by hand) instead of the invisible one it uses by default. Has no
@@ -168,12 +161,6 @@ struct ScraperManifest {
     /// outright regardless of emulation - see `scrapers/ameli/script.lua`'s
     /// header comment).
     wreq_emulation: bool,
-    /// Opts this scraper's `fyde.http` calls into recording response
-    /// bodies in the run's debug report (see `ScrapersService::run`'s
-    /// `debug_http_dump` parameter). Defaults to `false` when omitted, and
-    /// `--dev` forces it on regardless.
-    #[serde(default)]
-    debug_http_dump: bool,
     /// Whether `fyde.http` automatically follows HTTP redirects for this
     /// scraper (see `ScrapersService::run`'s `follow_redirects` parameter).
     /// Defaults to `true` when omitted, matching a real-browser-like
@@ -662,7 +649,6 @@ async fn run_scraper(args: &RunArgs, scraper_name: &str) -> Result<()> {
 
     let parameters = load_parameters(&args.secrets, scraper_name)?;
     let manifest = load_manifest(&script_dir, scraper_name)?;
-    let debug_http_dump = manifest.debug_http_dump || args.dev;
 
     // This runner drives one scraper per service, so the run name the SDK
     // passes first is always `scraper_name`.
@@ -685,7 +671,6 @@ async fn run_scraper(args: &RunArgs, scraper_name: &str) -> Result<()> {
             scraper_name,
             &script,
             parameters,
-            debug_http_dump,
             manifest.wreq_emulation,
             manifest.follow_redirects,
             manifest.allowed_domains,

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Fulli (ex-APRR / Mango Mobilités, www.fulli.com) avec un code reçu par e-mail pour récupérer les factures du badge de télépéage.",
   "homepage": "https://www.fulli.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": ["fulli.com", "aprr.fr"],

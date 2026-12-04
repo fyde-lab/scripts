@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client BoursoBank (clients.boursobank.com, anciennement Boursorama Banque) pour récupérer les relevés de compte et autres documents bancaires.",
   "homepage": "https://www.boursobank.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": ["boursobank.com", "boursorama.com"],

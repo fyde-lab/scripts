@@ -4,7 +4,6 @@
   "description": "Se connecte au compte client Probikeshop (probikeshop.fr, code reçu par e-mail) pour récupérer les factures des commandes.",
   "homepage": "https://probikeshop.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

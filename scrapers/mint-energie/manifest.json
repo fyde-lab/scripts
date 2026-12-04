@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Mint Énergie (mint-energie.com) pour récupérer les factures d'électricité.",
   "homepage": "https://www.mint-energie.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

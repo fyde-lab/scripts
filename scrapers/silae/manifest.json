@@ -4,7 +4,6 @@
   "description": "Se connecte à mySilae (my.silae.fr), l'espace Silae, pour récupérer les bulletins de paie.",
   "homepage": "https://my.silae.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

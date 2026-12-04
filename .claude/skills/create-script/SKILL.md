@@ -37,7 +37,8 @@ user's own real browser session captured, or the script itself actually fetched 
 `fyde.http`, under the same cookie jar/session it'll run with unattended — a page you loaded by
 hand (different cookies, different IP, a logged-in browser session) can look nothing like what
 the script sees. If a run needs to see a page beyond what the HAR already showed, add the
-`fyde.http.get`/`post_form` call that reaches it to the script and run it (with `--dev`) rather
+`fyde.http.get`/`post_form` call that reaches it to the script and run it (the report records its
+response body) rather
 than looking it up yourself.
 
 ## 0. Before starting
@@ -110,7 +111,7 @@ too, is a hard wall — stop and report it rather than building further steps be
 
 Create `scrapers/<name>/manifest.json` per this repo's `CLAUDE.md` (copy a recent one, e.g.
 `scrapers/zooplus/manifest.json`, as a template): a `{"name", "description",
-"short_description", "homepage", "wreq_emulation", "debug_http_dump", "follow_redirects",
+"short_description", "homepage", "wreq_emulation", "follow_redirects",
 "uses_browser", "allowed_domains", "parameters", "status"}` object. Add a `logo.png` next to it if the user
 provides one (`publish` sends it as the banner).
 
@@ -128,8 +129,6 @@ provides one (`publish` sends it as the banner).
 - `wreq_emulation` — leave `true` (the default) unless the HAR or an early run's report shows
   the site's WAF blocks `wreq`'s TLS fingerprint outright regardless of emulation (per `ameli`'s
   precedent) — that's a hard wall, not a setting to tune around.
-- `debug_http_dump` — leave `false`; this loop always passes `--dev` on the command line instead,
-  which forces it on for every run without touching this file.
 - `follow_redirects` — leave `true` unless the HAR shows the script needs to inspect a redirect
   itself (e.g. a `Location` header) rather than being carried straight to its target.
 - `uses_browser` — `true` exactly when the script drives `fyde.browser`, directly or through a
@@ -196,8 +195,8 @@ Every capability the script can use is the `fyde` global table — nothing else 
 
 ### Run loop mechanics (every step from here on uses this)
 
-From the `scripts/` repo root, always with `--dev` (forces `debug_http_dump` on, so the report's
-HTTP entries include response bodies without needing to touch `secret.json`).
+From the `scripts/` repo root. Every report's HTTP entries include their response bodies, and
+each `fyde.browser:open` entry the page's HTML.
 
 Run the compiled binary directly rather than `cargo run` — this loop re-runs many times per
 step (only `script.lua` changes between iterations, not Rust code), and `cargo run` re-checks
@@ -210,7 +209,7 @@ BIN=target/debug/fyde-scripts
 if [ ! -x "$BIN" ] || [ -n "$(find src Cargo.toml Cargo.lock -newer "$BIN" -type f 2>/dev/null)" ]; then
   cargo build
 fi
-"$BIN" run <name> --dev
+"$BIN" run <name>
 ```
 
 Note the newest `data/reports/<name>_*.json` before running (`ls -t data/reports/<name>_*.json
@@ -226,7 +225,7 @@ it by hand or hand you the value back for one manual iteration.
 Read the newest `data/reports/<name>_*.json` after each run (file names are
 `<name>_<started_at_ms>.json`; skim the actual JSON rather than assuming its shape): last progress
 step reached, the error entry's message and `[string "..."]:<line>` traceback (if any), and HTTP
-entries (status, url, timing, and body — present thanks to `--dev`) — these tell you what the site actually
+entries (status, url, timing, and `response_body`) — these tell you what the site actually
 returned, which is more informative than the Lua error alone.
 
 ## 4. Recreate the login flow, plus an already-logged-in check

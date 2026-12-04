@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace abonné Freebox (adsl.free.fr) pour récupérer les factures mensuelles.",
   "homepage": "https://www.free.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

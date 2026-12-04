@@ -4,7 +4,6 @@
   "description": "Se connecte au compte claude.ai (Anthropic) avec un code envoyé par e-mail pour récupérer les factures de l'abonnement Claude (Pro, Max, Team).",
   "homepage": "https://claude.ai",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

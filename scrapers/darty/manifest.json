@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Darty (darty.com) pour récupérer les factures des produits achetés.",
   "homepage": "https://www.darty.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

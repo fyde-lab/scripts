@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Gaz de Bordeaux (espaceclient.gazdebordeaux.fr) pour récupérer les factures.",
   "homepage": "https://www.gazdebordeaux.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

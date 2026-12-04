@@ -4,7 +4,6 @@
   "description": "Se connecte au compte client Materiel.net pour récupérer les factures des commandes terminées.",
   "homepage": "https://www.materiel.net",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace sociétaire Finistère Assurance (espace-societaire.finistere-assurance.com) pour récupérer les documents disponibles : attestations, courriers, conditions personnelles, fiches conseil.",
   "homepage": "https://www.finistere-assurance.bzh",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace abonné MAX ACTIF (maxactif-tgvinoui.sncf) avec un compte MonIdentifiant SNCF pour récupérer les factures mensuelles de l'abonnement.",
   "homepage": "https://www.maxactif-tgvinoui.sncf",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

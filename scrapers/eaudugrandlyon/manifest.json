@@ -4,7 +4,6 @@
   "description": "Se connecte à l'agence en ligne Eau du Grand Lyon (agence.eaudugrandlyon.com) pour récupérer les factures d'eau.",
   "homepage": "https://agence.eaudugrandlyon.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

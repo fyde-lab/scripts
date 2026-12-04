@@ -4,7 +4,6 @@
   "description": "Se connecte à votre compte Kagi (kagi.com) pour récupérer tout l'historique des factures de votre abonnement au moteur de recherche.",
   "homepage": "https://kagi.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent de la MAE (Mutuelle Assurance de l'Éducation) avec le code adhérent pour récupérer les attestations d'assurance scolaire et les cartes adhérent de chaque enfant assuré.",
   "homepage": "https://www.mae.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

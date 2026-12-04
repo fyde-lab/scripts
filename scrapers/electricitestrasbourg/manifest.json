@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client d'Électricité de Strasbourg (espaceclient.es.fr) pour récupérer les factures d'électricité.",
   "homepage": "https://www.es.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

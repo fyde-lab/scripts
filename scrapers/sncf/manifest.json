@@ -4,7 +4,6 @@
   "description": "Se connecte au compte SNCF Connect (sncf-connect.com) pour récupérer les justificatifs des voyages passés.",
   "homepage": "https://www.sncf-connect.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

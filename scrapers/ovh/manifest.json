@@ -4,7 +4,6 @@
   "description": "Récupère les factures OVHcloud (ou Kimsufi / So you Start) via l'API OVH, avec des identifiants d'application.",
   "homepage": "https://www.ovhcloud.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

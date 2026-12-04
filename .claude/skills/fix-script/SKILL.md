@@ -33,10 +33,15 @@ or refute is a wasted iteration.
 - **Checks may log what the page really says.** Before a report is uploaded, a model redacts
   the personal data (names, addresses, account numbers, amounts...) it contains, so a check can
   log full URLs, page HTML, response bodies and JSON answers: that is usually the fastest way to
-  see what the script is up against. Two limits remain:
+  see what the script is up against. The report already holds every `fyde.http.get/post_form/
+  post_json` answer (`http_request` entries' `response_body`) and the HTML of every page
+  `fyde.browser:open` loaded (`browser_open` entries' `html`): read those first, and add checks
+  for what they don't show (a page reached by a click or a redirect inside the webview, a value
+  the script parsed, why a branch was taken). Two limits remain:
   - never log the script's `parameters` (the user's credentials) nor cookie, token or session
     values: they are secrets, not personal data, and a redactor may not recognise them;
-  - a report is at most 1 MiB and loses entries *from its middle* when longer, so log excerpts
+  - a report is at most 1 MiB and loses entries *from its middle* when longer (the recorded
+    bodies count towards it), so log excerpts
     (the relevant element's outer HTML, the first few KB of a body, `body:sub(1, 4000)`) rather
     than whole pages, and only around the step being debugged.
 - **Checks never change the outcome.** They only log: no `pcall` swallowing an error, no new
@@ -189,7 +194,7 @@ Stop iterating on a script, and say why in the summary and in its manifest's `no
 - the failure is the user's, not the script's: `INVALID_CREDENTIALS`, `MFA_FAILED` or an
   unanswered question (`error_code` tells it) is the script working as intended;
 - two iterations in a row brought nothing new (same failure, same place, checks that couldn't
-  tell more): the next step needs a person (an HAR capture, a manual run with `--dev`).
+  tell more): the next step needs a person (an HAR capture, a manual local run).
 
 ## Summary to give the user
 

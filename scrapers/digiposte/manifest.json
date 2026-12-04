@@ -4,7 +4,6 @@
   "description": "Se connecte au coffre-fort Digiposte (La Poste) pour récupérer les documents de tous les dossiers (bulletins de paie, factures...).",
   "homepage": "https://secure.digiposte.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

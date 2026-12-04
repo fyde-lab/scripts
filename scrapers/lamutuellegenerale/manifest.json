@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent de La Mutuelle Générale pour récupérer les décomptes et documents santé.",
   "homepage": "https://www.lamutuellegenerale.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Sosh (espace-client.orange.fr) pour récupérer les factures mobile et internet de chaque contrat.",
   "homepage": "https://www.sosh.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

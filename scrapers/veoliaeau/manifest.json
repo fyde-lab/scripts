@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Veolia Eau pour récupérer les factures d'eau et courriers.",
   "homepage": "https://www.service.eau.veolia.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

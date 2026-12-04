@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace donateur de Médecins Sans Frontières (don.msf.fr) pour récupérer les reçus fiscaux des dons.",
   "homepage": "https://don.msf.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

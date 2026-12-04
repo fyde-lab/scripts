@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client SAUR (saurclient.fr) pour récupérer les factures d'eau.",
   "homepage": "https://www.saurclient.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

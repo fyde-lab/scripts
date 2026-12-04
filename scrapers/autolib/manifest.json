@@ -4,7 +4,6 @@
   "description": "Se connecte au compte Autolib' (moncompte.autolib.eu, service fermé en 2018) pour récupérer les factures payées.",
   "homepage": "https://www.autolib.eu",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

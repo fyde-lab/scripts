@@ -4,7 +4,6 @@
   "description": "Vérifie un jeton d'accès Facebook (Graph API) et liste les albums photo du compte.",
   "homepage": "https://www.facebook.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [
