@@ -1,7 +1,7 @@
 {
   "name": "PayFit",
-  "short_description": "Bulletins de paie PayFit",
-  "description": "Se connecte à l'espace salarié PayFit (avec le code de vérification si demandé) pour récupérer les bulletins de paie.",
+  "short_description": "Bulletins de paie et justificatifs de notes de frais PayFit",
+  "description": "Se connecte à l'espace salarié PayFit (avec le code de vérification si demandé) pour récupérer les bulletins de paie et les justificatifs des notes de frais.",
   "homepage": "https://payfit.com",
   "wreq_emulation": true,
   "follow_redirects": true,
@@ -25,14 +25,14 @@
     }
   },
   "status": {
-    "state": "broken",
+    "state": "verified",
     "last_updated": "2026-12-04",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
-    "login_ok": "not_tested",
-    "documents_fetched": "not_tested",
+    "login_ok": "passed",
+    "documents_fetched": "passed",
     "antibot_name": null,
     "antibot_status": "absent",
-    "notes": "v3 report: e-mail, password and #code went through but the dashboard was misread as MFA_FAILED (no accountButton); logged-in marker now the dashboard's \"Tableau de bord\" text, FIX_CHECK 1 logs the logged-in page and /payslips (links, data-testids, download selector counts)"
+    "notes": "Local runs 2026-12-04 (hidden webview, narrow layout): login with SMS code, 3 payslips (/payslips per-month buttons) and 2 expense receipts (Documents page) saved, already-saved ones skipped. A second reuse of a session lands on PayFit's \"Erreur inattendue\" page (likely the sdk saving a stale Auth0 cookie): the script signs out and logs in again (untested), and a failed run's empty cookie jar means a new SMS code. Wide layout and \"remember this device\" unconfirmed"
   }
 }
