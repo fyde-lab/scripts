@@ -3,3 +3,4 @@
 /secret.json
 /.direnv
 /.mcp.json.lock
+/.claude/settings.local.json
