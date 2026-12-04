@@ -178,7 +178,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`orange`](scrapers/orange/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house captcha | 2026-11-20 |
 | [`ovh`](scrapers/ovh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`pajemploi`](scrapers/pajemploi/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
-| [`payfit`](scrapers/payfit/manifest.json) | ❌ broken | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-04 |
+| [`payfit`](scrapers/payfit/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-12-04 |
 | [`planeteoui`](scrapers/planeteoui/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`prixtel`](scrapers/prixtel/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, reCAPTCHA | 2026-10-11 |
 | [`probikeshop`](scrapers/probikeshop/manifest.json) | 🚧 wip | ✅ | ➖ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
