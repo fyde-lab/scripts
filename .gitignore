@@ -2,3 +2,4 @@
 /data
 /secret.json
 /.direnv
+/.mcp.json.lock
