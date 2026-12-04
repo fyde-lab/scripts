@@ -1,0 +1,37 @@
+{
+  "name": "Claude",
+  "short_description": "Factures de l'abonnement Claude",
+  "description": "Se connecte au compte claude.ai (Anthropic) avec un code envoyé par e-mail pour récupérer les factures de l'abonnement Claude (Pro, Max, Team).",
+  "homepage": "https://claude.ai",
+  "wreq_emulation": true,
+  "debug_http_dump": false,
+  "follow_redirects": true,
+  "uses_browser": true,
+  "allowed_domains": [
+    "claude.ai",
+    "anthropic.com",
+    "hcaptcha.com",
+    "challenges.cloudflare.com",
+    "stripe.com"
+  ],
+  "parameters": {
+    "username": {
+      "label": "Adresse e-mail",
+      "placeholder": "email@example.com",
+      "type": "string",
+      "required": true,
+      "secret": false
+    }
+  },
+  "status": {
+    "state": "broken",
+    "last_updated": "2026-12-04",
+    "login_page_found": "passed",
+    "invalid_credentials_detected": "not_tested",
+    "login_ok": "failed",
+    "documents_fetched": "not_tested",
+    "antibot_name": "hCaptcha Enterprise (invisible), Cloudflare",
+    "antibot_status": "blocking",
+    "notes": "fix-script iteration 1 (FIX_CHECK 1): the v1 report failed at the email step with \"hCaptcha rejected the browser\", detected 1 s after the first click on page text that includes inline <script> contents, while a second #code form had appeared by the third attempt: possibly a false positive. wait_code_page now matches messages on the text without scripts/styles and takes a new #code field as the code step; waiting for a run of the next version. Code step, signed-in /api/organizations, invoices listing and Stripe PDF download never reached."
+  }
+}
