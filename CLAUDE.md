@@ -24,8 +24,9 @@ point at that repo's sources.
   `manifest.json`, `logo.png`) adds its line in the same commit; a new scraper starts its
   `changelog.md` with a "created" line. A folder without one gets it on its next change (no
   backfilled history). The CLI and `publish` ignore it.
-- New scrapers follow the contract below; use the `create-script` / `fix-script` skills
-  (`.claude/skills/`) for writing or debugging one.
+- New scrapers follow the contract below; use the `create-script` skill (`.claude/skills/`) to
+  write one, and `fix-script` to fix published ones from the reports their failed runs uploaded
+  (through the server's admin MCP, one published change + `FIX_CHECK` logs per iteration).
 
 ## Commands
 
