@@ -73,6 +73,9 @@
 --   - every "relevé mensuel" the site keeps (up to 27 months, `MONTHLY_URL`);
 --   - every payment statement ("décompte") of the last 6 months (`PAYMENTS_URL`).
 -- See the constants above each `fetch_*` function for how each page is laid out.
+-- BROKEN in the 2026-12-04 production reports: the attestation and relevé downloads (Vue
+-- `<button>`s) fail with "TypeError: Load failed"; payments still download. Being debugged with
+-- FIX_CHECK logs.
 
 local M = {}
 
@@ -315,6 +318,61 @@ local function sanitize(filename)
   return (filename:gsub("[^%w%._-]", "_"))
 end
 
+-- FIX_CHECK 1: in the 2026-12-04 reports, every download from the Vue pages (attestation de droits, relevés
+-- mensuels: `<button>`s) fails with "TypeError: Load failed" (the webview's re-fetch of the
+-- download URL failing at network level), while the payments' plain `<a href>` links still
+-- download. What do the clicked control and the page around it look like after the failure (a
+-- blob:/data: link, a form, an iframe/embed, an error alert)? And what comes back when a
+-- download isn't a PDF? Logged once per kind of document, never changes the outcome.
+local fix_checked = {}
+local function fix_excerpt(s, from, n)
+  from = math.max(1, from)
+  while (s:byte(from) or 0) >= 128 and (s:byte(from) or 0) < 192 do
+    from = from + 1
+  end
+  return clip(s:sub(from), n)
+end
+local function fix_check_download(selector, filename, ok, bytes)
+  local kind = filename:match("^ameli%-(%a+)") or "?"
+  if fix_checked[kind] then
+    return
+  end
+  fix_checked[kind] = true
+  if ok then
+    local body = type(bytes) == "string" and bytes or ""
+    fyde.log.info("FIX_CHECK 1: " .. kind .. " download is not a PDF, " .. #body .. " bytes, starts with: "
+      .. (body:sub(1, 1500):gsub("[\128-\255]", "?")))
+    return
+  end
+  local html_ok, html = pcall(function()
+    return fyde.browser:html()
+  end)
+  if not html_ok or type(html) ~= "string" then
+    fyde.log.info("FIX_CHECK 1: " .. kind .. " page markup unavailable: " .. tostring(html))
+    return
+  end
+  local sel_ok, matches = pcall(fyde.html.select, html, selector)
+  local target = sel_ok and (matches or {})[1]
+  if not target then
+    target = fyde.html.select(html, ATTESTATION_DOWNLOAD .. ", " .. MONTHLY_DOWNLOAD)[1]
+  end
+  fyde.log.info("FIX_CHECK 1: " .. kind .. " clicked control (selector matched: " .. tostring(sel_ok and #(matches or {}))
+    .. ") = " .. (target and clip(target.html or "", 1500) or "none"))
+  local at = html:find('data-cy="btnTelecharger"', 1, true) or html:find('data-testid="download-btn"', 1, true)
+  if at then
+    fyde.log.info("FIX_CHECK 1: " .. kind .. " markup around the control = " .. fix_excerpt(html, at - 2500, 3500))
+  end
+  for _, candidate in ipairs({
+    "a[href^='blob:']", "a[href^='data:']", "a[download]", "a[href*='pdf']", "a[href*='PDF']", "iframe", "embed",
+    "object", "form", "[role=alert]", ".v-alert", ".v-snackbar", "[role=dialog]",
+  }) do
+    local found = fyde.html.select(html, candidate)
+    if #found > 0 then
+      fyde.log.info("FIX_CHECK 1: " .. kind .. " " .. candidate .. " x" .. #found .. ", first = " .. clip(found[1].html or "", 600))
+    end
+  end
+end
+
 -- Clicks `selector` and saves what the webview downloads as `filename`; returns the bytes saved,
 -- or nil (with a warning) when no PDF came back.
 local function download_pdf(selector, filename, fields)
@@ -326,6 +384,8 @@ local function download_pdf(selector, filename, fields)
     return bytes
   end
   fyde.log.warn("could not download " .. filename .. ": " .. tostring(ok and "not a PDF" or bytes))
+  -- A check can't raise on its own (guarded, so it never changes the outcome).
+  pcall(fix_check_download, selector, filename, ok, bytes)
   return nil
 end
 
