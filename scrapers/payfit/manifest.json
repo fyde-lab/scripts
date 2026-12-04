@@ -26,14 +26,14 @@
     }
   },
   "status": {
-    "state": "wip",
-    "last_updated": "2026-10-11",
+    "state": "broken",
+    "last_updated": "2026-12-04",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": null,
     "antibot_status": "absent",
-    "notes": "E-mail field lost its #username id (now the form's input[type=email]); two-step login checked live with made-up credentials"
+    "notes": "v3 report: e-mail, password and #code went through but the dashboard was misread as MFA_FAILED (no accountButton); logged-in marker now the dashboard's \"Tableau de bord\" text, FIX_CHECK 1 logs the logged-in page and /payslips (links, data-testids, download selector counts)"
   }
 }
