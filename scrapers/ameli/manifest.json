@@ -24,14 +24,14 @@
     }
   },
   "status": {
-    "state": "verified",
-    "last_updated": "2026-10-11",
+    "state": "broken",
+    "last_updated": "2026-12-04",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
-    "documents_fetched": "passed",
+    "documents_fetched": "failed",
     "antibot_name": "F5 BIG-IP ASM",
     "antibot_status": "present",
-    "notes": "Attestation de droits per beneficiary (and \"Toute la famille\"), relevés mensuels (up to 27 months), payment statements (last 6 months); verified 2026-10-10. Emailed code on every fresh login, session lasts a few minutes; the WAF rejects logins (\"The requested URL was rejected\") after ~8 in 20 minutes"
+    "notes": "Login + emailed OTP still work (v3 reports, 2026-12-04). In both 2026-12-04 v3 reports, every attestation de droits / relevé mensuel download (Vue buttons) fails with \"TypeError: Load failed\" (the webview re-fetching the download URL), while payment statements (plain links) still download; FIX_CHECK 1 logs the clicked control and the page around it to find out why. Emailed code on every fresh login, session lasts a few minutes; the WAF rejects logins (\"The requested URL was rejected\") after ~8 in 20 minutes"
   }
 }
