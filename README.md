@@ -121,6 +121,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`cdiscount`](scrapers/cdiscount/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`cesml`](scrapers/cesml/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`cesu`](scrapers/cesu/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
+| [`claude`](scrapers/claude/manifest.json) | ❌ broken | ✅ | ❔ | ❌ | ❔ | ⛔ hCaptcha Enterprise (invisible), Cloudflare | 2026-12-04 |
 | [`cultura`](scrapers/cultura/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`darty`](scrapers/darty/manifest.json) | 🚫 blocked | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome, Akamai Bot Manager | 2026-10-11 |
 | [`deliveroo`](scrapers/deliveroo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ PerimeterX, Cloudflare | 2026-10-11 |
