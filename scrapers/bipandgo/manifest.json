@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Bip&Go (bipandgo.com) pour récupérer les factures du badge de télépéage.",
   "homepage": "https://www.bipandgo.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

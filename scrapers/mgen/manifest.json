@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent MGEN (mgen.fr) pour récupérer les relevés de remboursement santé.",
   "homepage": "https://www.mgen.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

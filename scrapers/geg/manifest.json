@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client GEG (mon-espace.geg.fr) pour récupérer les factures de gaz et d'électricité de chaque contrat.",
   "homepage": "https://www.geg.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

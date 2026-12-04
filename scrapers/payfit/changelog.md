@@ -1,3 +1,4 @@
 Scraper for PayFit (app.payfit.com), the payroll software: logs in through the embedded browser (e-mail, password, optional verification code) and downloads the employee's payslips.
 
+- 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered
 - 2026-12-04: logged-in marker is now the dashboard's "Tableau de bord" text (or the old `accountButton`), checked after the login/error/code states, in the session check and after the code; add FIX_CHECK 1 (logged-in page's title/canonical, first 25 links, data-testids, payslip links; /payslips download-selector counts, buttons, text) — the v3 report's code was accepted and the page showed the dashboard, but with no `accountButton` the run failed with MFA_FAILED

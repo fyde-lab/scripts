@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Numericable (moncompte.numericable.fr) pour récupérer les factures.",
   "homepage": "https://www.numericable.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

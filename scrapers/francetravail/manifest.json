@@ -4,7 +4,6 @@
   "short_description": "France Travail job-seeker personal space",
   "homepage": "https://candidat.francetravail.fr/espacepersonnel/",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": ["francetravail.fr"],

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Ulys (ex-espace abonnés VINCI Autoroutes). Vérification des identifiants uniquement : l'espace client refuse le navigateur intégré, les factures ne sont pas récupérées.",
   "homepage": "https://account.ulys.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": ["ulys.com", "friendlycaptcha.com", "frcapi.com", "friendlycaptcha.eu"],

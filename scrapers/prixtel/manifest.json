@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Prixtel (espaceclient.prixtel.com) pour récupérer les factures mobile.",
   "homepage": "https://www.prixtel.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

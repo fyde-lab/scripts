@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client ekWateur (mon-espace.ekwateur.fr) pour récupérer les factures et le justificatif de domicile.",
   "homepage": "https://ekwateur.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

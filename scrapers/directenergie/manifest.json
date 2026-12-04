@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client TotalEnergies (ex Direct Énergie) pour récupérer les factures d'électricité et de gaz et le contrat.",
   "homepage": "https://www.totalenergies.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

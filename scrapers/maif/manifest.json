@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace personnel MAIF (connect.maif.fr) pour récupérer les documents du sociétaire.",
   "homepage": "https://www.maif.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

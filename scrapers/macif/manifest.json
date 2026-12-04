@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client MACIF (avec le code de vérification si demandé) pour récupérer les avis d'échéance et attestations.",
   "homepage": "https://www.macif.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

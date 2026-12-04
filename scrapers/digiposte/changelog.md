@@ -1,4 +1,5 @@
 Scraper for Digiposte (secure.digiposte.fr), La Poste's digital safe: logs in through the embedded browser and downloads the documents of every folder.
 
+- 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered
 - 2026-12-04: landed the 2026-12-03 fix replacing FIX_CHECK 1: after submit, poll for bad credentials, a locked account, a captcha error or the form going away instead of sleeping 5 s, with a visual challenge getting waiting_for_captcha — the submit now opens a LiveIdentity captcha modal first, so the fixed sleep read the page before La Poste answered
 - 2026-12-04: tell "sent back to the login form" apart from an unknown page after login, and add FIX_CHECK 1 (session state, the login page's and post-submit/home pages' forms, inputs, buttons, hCaptcha/cookie-banner markers and text, which submit was clicked) — v2/v3 reports fail at logging_in with "login did not complete" after a 30 s wait on the home page, whose text is only the cookie banner, so nothing shows what the page after submit is

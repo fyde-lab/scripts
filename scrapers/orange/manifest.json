@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Orange ou Sosh (espace-client.orange.fr) pour récupérer les factures de chaque contrat et les documents contractuels (correspondance contrat, mandat SEPA, assurances).",
   "homepage": "https://www.orange.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

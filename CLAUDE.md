@@ -31,7 +31,7 @@ point at that repo's sources.
 ## Commands
 
 ```sh
-cargo run -- run didaxis impots              # run scrapers in order (--dev, --visible, --documents-dir, --storage, --secrets)
+cargo run -- run didaxis impots              # run scrapers in order (--visible, --documents-dir, --storage, --secrets)
 cargo run -- check                           # load every script in the sandbox without running it (no network)
 cargo run -- list                            # every scraper with its manifest name/short description
 cargo run -- status [name...]                # print manifest `status` objects
@@ -82,7 +82,8 @@ only talks to a third-party site). It calls `fyde_sdk::init_dev_scrapers`, which
 
 Each scraper's `parameters` come from `--secrets` (default `secret.json`, see
 `secret.json.example`): `{"<scraper>": {"parameters": {...}}}`, passed as-is to the script's
-`run(parameters)`. `--dev` forces `debug_http_dump` on for every scraper; `--visible` shows
+`run(parameters)`. The report records every `fyde.http` text response body and each page
+`fyde.browser:open` loads (the sdk always does, as for the app's runs); `--visible` shows
 the `fyde.browser` window. Progress prints to the terminal; `fyde.input.ask` blocks on stdin.
 
 ## `scrapers/<name>/manifest.json`
@@ -94,8 +95,6 @@ Committed next to `script.lua` (and `logo.png`, `changelog.md`). Fields (struct 
   `homepage` is not read by the CLI.
 - `wreq_emulation` (required) — Chrome TLS/HTTP2 fingerprint for `fyde.http`; off only where
   a WAF rejects it anyway (e.g. `ameli`).
-- `debug_http_dump` (default `false`) — record response bodies in the debug report (never
-  request headers/bodies). Leave off unless debugging; prefer `--dev`.
 - `follow_redirects` (default `true`) — set `false` to inspect a redirect (`Location`) yourself.
 - `uses_browser` (default `false`) — whether the script drives `fyde.browser`, directly or
   through a browser helper (`helpers.open_and_wait`, `wait_state`, `page_html`, ...: the

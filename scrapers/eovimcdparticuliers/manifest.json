@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent Aésio mutuelle (ex-Eovi MCD, adherent.aesio.fr) pour récupérer les relevés de prestations santé.",
   "homepage": "https://www.aesio.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte au compte Proton (account.proton.me) et récupère les factures de l'abonnement Proton (Proton Mail, Pass, VPN, Drive ou Unlimited). La double authentification par application (TOTP) est prise en charge.",
   "homepage": "https://proton.me",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": ["proton.me"],

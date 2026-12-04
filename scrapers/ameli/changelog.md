@@ -1,3 +1,4 @@
 Logs into the "compte ameli" personal space (assure.ameli.fr, Assurance Maladie) in the embedded browser and fetches the attestations de droits (one per beneficiary), the relevés mensuels and the payment statements of the last 6 months.
 
+- 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered
 - 2026-12-04: added FIX_CHECK 1 (logs the clicked download control, the markup around it, any blob:/data:/download links, iframes, forms or alerts after a failed download, and the start of a non-PDF download body), no behaviour change — the v3 reports show every attestation/relevé download (Vue buttons) failing with "TypeError: Load failed" while payment links still download, and nothing about why.

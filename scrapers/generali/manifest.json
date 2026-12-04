@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Generali (generali.fr) pour récupérer les décomptes de remboursement santé.",
   "homepage": "https://www.generali.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

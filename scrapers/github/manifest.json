@@ -4,7 +4,6 @@
   "description": "Se connecte au compte GitHub (avec le code de double authentification si demandé) pour récupérer les reçus de facturation du compte ou d'une organisation.",
   "homepage": "https://github.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

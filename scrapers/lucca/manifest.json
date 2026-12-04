@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace Lucca de l'entreprise (module Pagga) pour récupérer les bulletins de paie.",
   "homepage": "https://www.lucca.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

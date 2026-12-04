@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client RED by SFR pour récupérer les factures mobile et box.",
   "homepage": "https://www.red-by-sfr.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

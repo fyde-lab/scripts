@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client Ulys (account.ulys.com) de VINCI Autoroutes pour récupérer les factures mensuelles des abonnements de télépéage.",
   "homepage": "https://www.ulys.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

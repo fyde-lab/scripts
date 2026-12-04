@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent Harmonie Mutuelle (harmonie-et-moi.fr) pour récupérer les documents santé et de contrat.",
   "homepage": "https://harmonie-et-moi.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

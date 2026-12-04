@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace assuré Ascore Santé (ascoregestion.com) pour récupérer les décomptes de remboursement.",
   "homepage": "https://www.ascoregestion.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

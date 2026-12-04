@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace particulier Malakoff Humanis (ex-Humanis). Vérification des identifiants uniquement pour l'instant : les documents ne sont pas encore récupérés.",
   "homepage": "https://espace-particulier.malakoffhumanis.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": ["malakoffhumanis.com"],

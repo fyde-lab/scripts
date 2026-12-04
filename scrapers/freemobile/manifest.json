@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace abonné Free Mobile (mobile.free.fr), avec le code reçu par SMS, pour récupérer les factures de chaque ligne.",
   "homepage": "https://mobile.free.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

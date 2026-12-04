@@ -11,7 +11,7 @@ without a full `Client`/server connection.
 cp secret.json.example secret.json  # then fill in real credentials, never commit it
 cargo run -- run didaxis             # runs scrapers/didaxis/script.lua
 cargo run -- run didaxis impots      # runs both, in order
-cargo run -- run --dev --visible cesu  # dump HTTP bodies in the report, show the browser window
+cargo run -- run --visible cesu      # show the browser window
 cargo run -- check                   # load every script without running it (no network)
 cargo run -- status-table            # regenerate the status table below from the manifests
 ```

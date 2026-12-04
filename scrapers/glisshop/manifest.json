@@ -4,7 +4,6 @@
   "description": "Se connecte au compte client Glisshop (glisshop.com) pour récupérer les factures des commandes.",
   "homepage": "https://www.glisshop.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

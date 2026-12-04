@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace salarié PayFit (avec le code de vérification si demandé) pour récupérer les bulletins de paie.",
   "homepage": "https://payfit.com",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": true,
   "allowed_domains": [

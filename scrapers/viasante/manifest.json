@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace adhérent Viasanté Mutuelle pour récupérer les courriers (décomptes, attestations) de chaque contrat.",
   "homepage": "https://www.mutuelle-viasante.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [

@@ -4,7 +4,6 @@
   "description": "Se connecte à l'espace client O2 (client.o2.fr) pour récupérer les factures mensuelles des services à domicile.",
   "homepage": "https://www.o2.fr",
   "wreq_emulation": true,
-  "debug_http_dump": false,
   "follow_redirects": true,
   "uses_browser": false,
   "allowed_domains": [
