@@ -53,8 +53,10 @@ The server (`../server`, `src/domains/mcp/`) exposes administration as MCP tools
 uses `list_scripts`, `get_script`, `list_reports`, `get_report` and `update_script`.
 
 If those tools aren't available in the session, stop and ask the user to connect it, e.g.
-`claude mcp add --transport http fyde https://<server>/mcp --header "Authorization: Bearer <admin token>"`.
-Don't try to reach the server another way: that would be an HTTP call.
+`claude mcp add --transport http fyde https://<server>/mcp --header "Authorization: Bearer <admin token>"`,
+the token printed by `cargo run -q -- admin-token --username U --password-stdin [--server URL]`,
+which they run themselves (it takes an admin password). Don't try to reach the server another
+way: that would be an HTTP call.
 
 ## 2. Find the scripts that fail
 
@@ -93,7 +95,8 @@ For the script being fixed:
 - Compare the repo's `script.lua` with `get_script`'s `script`: the server's is what ran. If they
   differ, start from the server's and say so (someone published without committing, or the repo
   is ahead).
-- Find the `FIX_CHECK` lines a previous iteration left (step 4): they are the answers to the
+- Read the scraper's `changelog.md` (what earlier iterations tried and why) and find, in the
+  report, the `FIX_CHECK` lines a previous iteration left (step 4): they are the answers to the
   questions it asked. Read them first.
 
 Then write down, in a sentence or two, what the report proves (how far the run got, what it saw,
@@ -140,8 +143,10 @@ Good checks:
 Keep earlier iterations' checks while their step is still in question; remove those whose answer
 is settled (confirmed and moved past), so the script doesn't accumulate noise.
 
-Add a line to the script's header comment, under a `Fix log:` heading: the iteration number,
-today's date, what the report showed, what changed, what `FIX_CHECK <n>` should tell.
+Add the iteration's line at the top of the history in `scrapers/<dir>/changelog.md` (this repo's
+`CLAUDE.md`: one line per change, `- YYYY-MM-DD: <what changed> — <why>`; create the file, with
+its first line saying what the script is for, if the folder has none): what changed, why (what
+the report showed), and `FIX_CHECK <n>` added. It's how the next iteration knows what was tried.
 
 **Before publishing**, locally and without any network call to a site:
 
@@ -163,7 +168,7 @@ once for the go-ahead (one question for the whole batch is fine). Then, per scri
    replaces every field: one left out is erased.
 2. Note the new `version` it returns: the next invocation waits for a report at that version.
 
-Leave the repo changes (`script.lua`, `manifest.json`, `README.md`) in the working tree for the
+Leave the repo changes (`script.lua`, `manifest.json`, `changelog.md`, `README.md`) in the working tree for the
 user to commit, so that a later `cargo run -- publish` from the repo doesn't revert what was
 published (tell them so).
 
@@ -172,8 +177,8 @@ published (tell them so).
 A script is fixed when its newest report at the current version succeeded and its `FIX_CHECK`
 lines show what was intended (documents found and saved, or `ALREADY_LOGGED_IN` on a later run).
 Then, as that script's iteration: remove every `FIX_CHECK` line, set the manifest's `status`
-(`verified`, the checks it proved, `last_updated`), keep the `Fix log:` summary short, and publish
-that clean-up the same way.
+(`verified`, the checks it proved, `last_updated`), add the `changelog.md` line (fixed, checks
+removed), and publish that clean-up the same way.
 
 ## Stopping a script
 
