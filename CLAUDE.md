@@ -17,6 +17,13 @@ point at that repo's sources.
 - Any manual edit to a manifest's `status` must also set `status.last_updated` to today
   (`YYYY-MM-DD`), then re-run `cargo run -- status-table` — never edit README.md's status table
   by hand.
+- Every scraper folder has a `changelog.md` next to `script.lua`: a first line stating what the
+  script is for (the site, what it fetches), then the history of its changes, newest first,
+  **one line per change** giving what changed and why:
+  `- YYYY-MM-DD: <what changed> — <why>`. Any change to a scraper (`script.lua`,
+  `manifest.json`, `logo.png`) adds its line in the same commit; a new scraper starts its
+  `changelog.md` with a "created" line. A folder without one gets it on its next change (no
+  backfilled history). The CLI and `publish` ignore it.
 - New scrapers follow the contract below; use the `create-script` / `fix-script` skills
   (`.claude/skills/`) for writing or debugging one.
 
@@ -79,7 +86,7 @@ the `fyde.browser` window. Progress prints to the terminal; `fyde.input.ask` blo
 
 ## `scrapers/<name>/manifest.json`
 
-Committed next to `script.lua` (and `logo.png`). Fields (struct `ScraperManifest` in
+Committed next to `script.lua` (and `logo.png`, `changelog.md`). Fields (struct `ScraperManifest` in
 `src/main.rs`):
 
 - `name`, `description`, `short_description` — marketplace metadata sent by `publish`;
