@@ -29,6 +29,16 @@ local save_pdf = helpers.save_pdf
 local function login(params)
   fyde.progress.step("logging_in")
   local page = fyde.http.get(LOGIN_URL, HEADERS)
+  -- FIX_CHECK 1: which antibot answers the 403 (DataDome stub and its `rt` challenge type, or
+  -- Akamai's block page), so the next iteration knows whether moving to fyde.browser can pass.
+  local body = page.body or ""
+  fyde.log.info("FIX_CHECK 1: login page status = " .. tostring(page.status) .. ", url = " .. tostring(page.url)
+    .. ", body length = " .. #body)
+  for _, marker in ipairs({ "captcha-delivery.com", "dd={", "'rt':'c'", "'rt':'i'", "datadome", "Access Denied",
+    "Reference #", "akamai", "maintenance", "type=\"password\"" }) do
+    fyde.log.info("FIX_CHECK 1: marker " .. marker .. " = " .. tostring(body:lower():find(marker:lower(), 1, true) ~= nil))
+  end
+  fyde.log.info("FIX_CHECK 1: login page body = " .. body:sub(1, 4000))
   if page.status >= 400 or not has(page, "input[type='password'], input[name='password']") then
     error("Darty login form not found on " .. page.url .. " (HTTP " .. page.status .. ")")
   end
