@@ -1,213 +1,187 @@
 ---
 name: fix-script
-description: "Debug and fix a broken Lua scraper script in this repo, in a fixed order: ask for secret.json + a token budget, ask for a fresh HAR capture of the login (and ideally a document fetch), then run/read report/diagnose/patch/retry until it passes, re-run to confirm it doesn't log in twice, and confirm documents + their upload metadata still come through. Use when asked to fix, debug, or get a scraper (didaxis, impots, ameli, edf, boursobank, cesu, pajemploi, scaleway, or a new one) working, or when told to run a script until it passes."
+description: "Fix the scraper scripts whose runs fail in production, from their uploaded reports only: connect to the fyde server's admin MCP, list every script with failed reports, and for each one make one small, report-grounded change plus FIX_CHECK logs that will prove (or disprove) it, then publish it with update_script. Never makes an HTTP call: the next user run uploads a new report, and the next invocation picks the debug up from there, one step further each time. Use whenever asked to fix, debug or look at failing/broken scrapers or scripts, their reports, or to continue a previous fix iteration."
 ---
 
-## What this loop does
+# fix-script: report-driven, iterative fixing of failing scrapers
 
-A broken scraper name in; a working `scrapers/<name>/script.lua` (or a clear reason it can't be
-fixed from here) out. The work happens in a fixed order — each numbered step below must be done
-before the next starts:
+## The idea
 
-1. Ask the user to confirm/update `secret.json` and to give a token budget for this task.
-2. Ask the user for a fresh HAR capture of the login (and ideally a document fetch).
-3. Run the script; loop **run -> read report -> diagnose -> patch -> retry** until it passes.
-4. Re-run the script and confirm the second run does *not* log in again.
-5. Confirm documents are still fetched and their upload metadata is still valid.
+You never see the site. What you see is what a real user's run recorded: the report its client
+uploaded to the server after the run. So fixing is a loop that spans several invocations of this
+skill:
 
-Stop and report to the user the moment you hit a blocker (see "Stopping" below) or the token
-budget from step 1 — whichever comes first. Never declare success from stdout alone — only the
-report's absence of an error entry (and, ideally, evidence a document was saved) means a run
-actually finished clean.
+1. read the newest failed report of a script,
+2. make **one simple change** that this report justifies, and add **checks** to the script
+   (`FIX_CHECK` logs) that will show, in the next report, whether the change worked and what the
+   next step looks like,
+3. publish the script,
+4. a user runs it again and their client uploads a new report,
+5. the next invocation of this skill starts from that new report.
 
-This mirrors `create-script`'s loop mechanics (same run command including `--dev`, same report
-format, same `secret.json` rule, same HAR-first/token-budget framing) but drives *backward* from
-a known failure in an existing script rather than forward through new capability — if you're
-instead building a script for a site with no `scrapers/<name>/script.lua` yet, use `create-script`
-instead.
+Each iteration must move the script further: the next report should fail later, or at least say
+more precisely why it fails, than the previous one. A change that the next report can't confirm
+or refute is a wasted iteration.
 
-## 0. Before starting
+## Hard rules
 
-Read `scrapers/<name>/script.lua` in full — its header comment says what's confirmed vs. not
-vs. blocked — plus its `manifest.json` `status` (`state`, `antibot_*`, `notes`) and this repo's
-`CLAUDE.md` ("Scraper contract", "Host gotchas"). If the script or manifest already flags the
-site as a hard wall (bot detection that blocks even `fyde.browser`, no login flow), say so up
-front and ask the user whether to still attempt it — don't burn iterations rediscovering a
-documented blocker. Also check the script against the current host contract first: a
-free-text `fyde.progress.step("...")` (only the `ProgressStep` names in `CLAUDE.md` are
-accepted now) or a missing host in `allowed_domains` fails the run before anything else.
+- **No HTTP call of any kind.** Don't run the scraper (`cargo run -- run`, `tests/login_smoke.sh`),
+  don't `curl`, don't fetch or browse the site, don't use web tools. The reports are your only
+  evidence; if one doesn't show something, add a check that will make the next one show it.
+- **Never read `secret.json`** (or `secret*.json`, `data/cookies/`, `data/session/`): you don't need
+  them, and they hold real credentials and sessions.
+- **The checks must never leak user data.** Reports are stored on the server and read by admins.
+  Log only facts about the page's *shape*: HTTP status, a URL's host and path (never its query,
+  never a full URL), counts of selector matches, whether a marker/form/field is present, a page's
+  `<title>`, the names of form fields or JSON keys. Never log credentials, cookie or token values,
+  response bodies, document names or contents, names, addresses, amounts, account numbers.
+- **Checks never change the outcome.** They only log: no `pcall` swallowing an error, no new
+  `error(...)`, no early return. A failure must still fail with its own error, so the report's
+  `outcome` and `error_code` stay true.
+- Keep to the scraper contract in this repo's `CLAUDE.md` (`ProgressStep` names only,
+  `error("INVALID_CREDENTIALS", 0)` / `error("MFA_FAILED", 0)`, `fyde.helpers`, `save_document`
+  with a `name` only, the already-logged-in check...).
 
-## 1. Ask the user for `secret.json` and a token budget
+## 1. Connect to the server's admin MCP
 
-Two separate asks, both before running anything:
+The server (`../server`, `src/domains/mcp/`) exposes administration as MCP tools, on its own port
+(default `40052`, path `/mcp`), behind `Authorization: Bearer <admin session token>`. This skill
+uses `list_scripts`, `get_script`, `list_reports`, `get_report` and `update_script`.
 
-- Check `scrapers/<name>/script.lua` for which `parameters` fields it reads (`parameters.username`,
-  etc.) and confirm with the user that their `secret.json` entry for `<name>` still has matching
-  fields — a renamed/missing field is a common, boring cause of a "broken" script that has
-  nothing to do with the site itself. **Never read or write `secret.json` itself** — infer the
-  expected shape from how the script reads `parameters`, and ask the user to check/update the
-  real file themselves.
-- Ask the user for a token budget for this task — a number they're comfortable spending before
-  you must stop and report back, regardless of which step you're on. Record it. Note the
-  `<total_tokens>N tokens left</total_tokens>` figure from the current system-reminder as your
-  baseline; from here on, check that figure again after each step and treat `baseline - current`
-  as tokens spent so far. The moment that exceeds the user's budget, stop immediately (even
-  mid-step) and report progress per "Stopping" below — don't finish "just this one fix attempt"
-  first.
+If those tools aren't available in the session, stop and ask the user to connect it, e.g.
+`claude mcp add --transport http fyde https://<server>/mcp --header "Authorization: Bearer <admin token>"`.
+Don't try to reach the server another way: that would be an HTTP call.
 
-## 2. Ask the user for a fresh HAR capture
+## 2. Find the scripts that fail
 
-Ask the user to record and send an up-to-date HAR file (from their own real, logged-in or
-logging-in browser session) covering the login and — if they're willing — a document fetch.
-A script that used to work and now doesn't is usually broken because the site's markup, login
-flow, or URLs changed since it was written; a stale dump from a previous run's report can't show
-you that, only what the old report already captured. Diffing the HAR's current `action`
-URL/field names/markers against what `scrapers/<name>/script.lua` currently assumes is the
-fastest way to confirm *what* changed before touching any code.
+1. `list_reports` with `outcome: "failed"`, paging (`offset`/`limit`) until `total` is reached.
+   Group the reports by `script_id`.
+2. For each script: `get_script` for its name and current `version`. Then decide, from its
+   reports (also `list_reports` with its `script_id` and no outcome, to see successes):
+   - **Its newest report is a success** at the current version: fixed, skip it (say so in the
+     summary, and see step 6's clean-up).
+   - **No report yet at the current version** (an earlier iteration published it and nobody has
+     run it since): waiting for a user run, skip it. Don't stack a second guess on an unverified
+     one.
+   - **Its newest report at the current version failed**: to fix. Reports of older versions are
+     history: they tell you what earlier iterations saw, not what the current code does.
+3. Ignore runs that were `stopped` (the user stopped them) or are still `running`.
 
-Read the HAR (it's JSON — a `log.entries[]` array, each with `request`/`response`) yourself.
-Treat specific values in it (session cookies, CSRF tokens, an unredacted password) as
-**ephemeral and not to be hardcoded** — only the URLs/field names/structure are durable. If
-the user can't produce a fresh HAR (e.g. the account is locked, or they're not able to
-reproduce the failure by hand either), fall back to diagnosing from the run report alone per
-step 3, but say so — a diagnosis without a current HAR is weaker evidence.
+Work on the scripts one at a time, in the order of their newest failure, finishing each (through
+step 5) before the next.
 
-## Reference: run loop mechanics (every step from here on uses this)
+## 3. Read the evidence
 
-From the `scripts/` repo root, always with `--dev` (forces `debug_http_dump` on for this run,
-so the report's HTTP entries include response bodies regardless of what `secret.json` sets).
+For the script being fixed:
 
-Run the compiled binary directly rather than `cargo run` — this loop re-runs many times per
-session (only `script.lua` changes between iterations, not Rust code), and `cargo run`
-re-checks the whole dependency graph, including fyde-sdk, on every invocation, which is slow
-even when nothing actually changed. Only rebuild when the binary is missing or this crate's
-sources or `Cargo.lock` (which pins the fyde-sdk commit) changed since the last build:
+- `get_report` on its newest failed report at the current version, and on one or two before it
+  (also at older versions) when they help: the trend matters (did the last change help?).
+  A report is a JSON object: `outcome`, `error_code` (fyde-sdk's `ErrorCode`, see
+  `../sdk/src/error/`), `step` (the last `ProgressStep` reached), `update`, `found`, `saved`,
+  `omitted_entries` (entries dropped from the middle of a long log) and ordered `entries`
+  (`at_ms`, `event`, `value`: logs, HTTP requests with their status and redacted URL, progress,
+  browser actions, the error with its Lua traceback `[string "..."]:<line>`). Treat its shape as a
+  snapshot: read the actual JSON. `user_note`, in the summary, is what the user wrote, if anything.
+- Find the script in the repo: the `scrapers/<dir>/manifest.json` whose `name` is the script's
+  name. Read `script.lua` in full (its header comment says what is confirmed, broken or blocked),
+  its manifest (`status`, `antibot_*`, `allowed_domains`, `uses_browser`) and the host helpers it
+  uses (`../sdk/src/domains/scrapers/host/`).
+- Compare the repo's `script.lua` with `get_script`'s `script`: the server's is what ran. If they
+  differ, start from the server's and say so (someone published without committing, or the repo
+  is ahead).
+- Find the `FIX_CHECK` lines a previous iteration left (step 4): they are the answers to the
+  questions it asked. Read them first.
 
-```sh
-BIN=target/debug/fyde-scripts
-if [ ! -x "$BIN" ] || [ -n "$(find src Cargo.toml Cargo.lock -newer "$BIN" -type f 2>/dev/null)" ]; then
-  cargo build
-fi
-"$BIN" run <name> --dev
+Then write down, in a sentence or two, what the report proves (how far the run got, what it saw,
+where it failed) and what it doesn't. A diagnosis rests only on what the report shows; whatever
+you would need to see and can't is a question for the next report's checks.
+
+## 4. Change one thing, and add the checks that will judge it
+
+**One simple change**, the smallest that addresses what the report shows. Typical ones:
+
+- a selector, a marker, a field name, a URL path, a redirect handled differently;
+- a missing host in `allowed_domains` (the report shows the refused host);
+- a wait that's too short or a single `wait_for` across a navigation (`helpers.wait_state`);
+- a free-text `fyde.progress.step`, a non-contract error, a wrong `save_document` call;
+- moving one part to `fyde.browser` when the report shows a JS challenge or an empty
+  client-rendered page (then `uses_browser: true`).
+
+When the report doesn't show enough to justify a change (the failure is a generic error, or the
+log stops before the relevant part), the iteration's change **is** the checks: add the
+`FIX_CHECK` logs that will reveal what's needed and publish only them. That is progress too.
+
+**The checks.** Next to the change, add `fyde.log.info` lines prefixed `FIX_CHECK <n>:` (`n`, the
+iteration number, one more than the highest already in the script), each answering a precise
+question about the change and the step right after it:
+
+```lua
+-- FIX_CHECK 3: did the new selector find the login form, and what does the page after it look like?
+fyde.log.info("FIX_CHECK 3: login forms found = " .. #fyde.html.select(page.body, "form#login"))
+fyde.log.info("FIX_CHECK 3: after submit status = " .. res.status .. ", path = " .. (res.url:match("^https?://[^/]+([^?#]*)") or "?"))
+fyde.log.info("FIX_CHECK 3: error banner present = " .. tostring(#fyde.html.select(res.body, ".alert-error") > 0))
 ```
 
-Before running, note the current newest file (if any) under `data/reports/<name>_*.json` (e.g.
-via `ls -t data/reports/<name>_*.json 2>/dev/null | head -1`), so you can tell which report file
-is the new one afterwards — file names are `<name>_<started_at_ms>.json`, which also sort
-correctly by recency.
+Good checks:
 
-**Never read `secret.json` or any `secret*.json` file.** The runner reads it directly; you never
-need its contents to diagnose a failure.
+- confirm the change itself (the selector now matches, the status is 200, the host is reached);
+- **look one step ahead**, so the next report already holds what the next iteration needs (the
+  candidate selectors or markers on the next page and how many each matches, the names of its
+  forms' fields, the keys of a JSON answer, the title of the page reached);
+- are guarded so they can't raise themselves (`tostring`, `#(... or {})`, `or "?"`);
+- respect the privacy rule above: shape, never content.
 
-**If the script calls `fyde.input.ask`** (session needs an MFA code, etc.), the process blocks
-on stdin. This loop is not equipped to supply real third-party secrets or codes interactively —
-if a run hangs waiting on a question, stop, tell the user what's being asked for, and let them
-either run it by hand or paste the value back to you for one manual iteration.
+Keep earlier iterations' checks while their step is still in question; remove those whose answer
+is settled (confirmed and moved past), so the script doesn't accumulate noise.
 
-Read the newest `data/reports/<name>_*.json` file after each run. It's a JSON-serialized run
-report: a `scraper_name`, a start timestamp, and an ordered `entries` list, each with a
-timestamp, an event name, and a value — covering every `fyde.log`/`fyde.http`/`fyde.progress`/
-`fyde.input` call made during the run, plus a trailing error entry if the script's `run` raised.
-Treat the exact field names as a snapshot, not a contract — skim the actual file rather than
-assuming a fixed shape, since this report format is internal and has changed before.
+Add a line to the script's header comment, under a `Fix log:` heading: the iteration number,
+today's date, what the report showed, what changed, what `FIX_CHECK <n>` should tell.
 
-What to pull out:
+**Before publishing**, locally and without any network call to a site:
 
-- **The last progress step reached** before things went wrong — tells you how far execution
-  got (e.g. "Finding the Documents section" means login/session succeeded but the next phase
-  didn't).
-- **The error entry's message**, if present — usually a Lua runtime error with a
-  `[string "<name>"]:<line>` stack traceback. That line number indexes directly into
-  `scrapers/<name>/script.lua`.
-- **HTTP entries** (status, URL, timing, and body — present because `--dev` forces
-  `debug_http_dump` on for this run) — these tell you what the site actually returned, which is
-  usually more informative than the Lua error message alone (e.g. a 200 with a login form
-  instead of the documents page means a selector or logged-out check is wrong, not that the
-  request itself failed).
-- **No error entry at all** plus a plausible final progress step is the success signal. Corroborate
-  it if you can (a `document_saved`-shaped entry, or a new file under `documents/`).
+- `luacheck scrapers/<dir>/script.lua`, and `cargo run -- check` (loads every script in the
+  sandbox, checks `uses_browser` against the manifest);
+- if `uses_browser` or `allowed_domains` changed, update `manifest.json` too;
+- update the manifest's `status`: `state: "broken"` (or `"wip"`), `notes` saying where the debug
+  is, `last_updated` to today, then `cargo run -- status-table`.
 
-## 3. Run, diagnose, patch, retry
+## 5. Publish
 
-Open `scrapers/<name>/script.lua` at the failing line reported by the run above. Cross-check it
-against the HAR from step 2. Common root causes, roughly in order of likelihood given this
-repo's scripts:
+Publishing changes the script for every user who enabled it, so first show the user, for each
+script of this invocation, the diagnosis, the diff and what `FIX_CHECK <n>` will tell, and ask
+once for the go-ahead (one question for the whole batch is fine). Then, per script:
 
-- A CSS/HTML selector (`fyde.html.select`) no longer matches — the site's markup changed, or the
-  selector was guessed/ported from a Python source and never verified. Compare the HAR's current
-  response body (or the run's dumped HTTP entry body) against what the selector expects.
-- A "logged out" marker (text/regex check) is wrong or too broad/narrow — it fires on a page that
-  is actually fine, or misses a real logout.
-- A URL changed (redirect target, path, query params) — compare against the HAR's or the run
-  report's HTTP entry's actual `url`/`status`.
-- The script expects a prior session/cookie to already be authenticated (a script with no
-  automated login relies on a previously-restored session — its header comment says so). If the failure is "logged out" on a script that never logs in itself, that may be
-  expected and not a bug in the script at all — say so rather than inventing a login flow that
-  doesn't exist yet.
-- The content is rendered client-side or behind a JS challenge (Datadome, Cloudflare...) — if
-  the HTTP entries show a challenge page, or the expected content simply isn't in the HTML
-  `fyde.http` fetched, move that part to `fyde.browser` (a real webview that runs the page's
-  JS). Only if the webview is blocked too is it architecturally blocked: stop and report that
-  rather than tweaking selectors against a page that was never going to contain the data.
+1. `get_script` again, and call `update_script` with **every field as it is** (name,
+   descriptions, `is_public`, `type`, `parameters`, `icon_id`) except `script` (the new source)
+   and, if they changed, `allowed_domains` / `uses_browser` from the manifest. `update_script`
+   replaces every field: one left out is erased.
+2. Note the new `version` it returns: the next invocation waits for a report at that version.
 
-You cannot exercise authenticated requests yourself (no credentials, no browser) — your evidence
-is entirely the HAR plus the report's HTTP entries. Don't guess at a fix that isn't grounded in
-something one of those two actually showed you.
+Leave the repo changes (`script.lua`, `manifest.json`, `README.md`) in the working tree for the
+user to commit, so that a later `cargo run -- publish` from the repo doesn't revert what was
+published (tell them so).
 
-Edit `scrapers/<name>/script.lua` with the smallest change that addresses the diagnosed cause,
-then re-run per the mechanics above. Each iteration, compare the new report's
-last-progress-step/error against the previous one:
+## 6. When it's fixed
 
-- **Progressed further** (new error further into the script, or none) — the fix worked or at
-  least helped; keep going on the new failure.
-- **Same error, same line** — the edit didn't address the real cause; revisit the HAR/diagnosis
-  instead of making a cosmetic variant of the same guess.
-- **Regressed** (fails earlier than before) — revert that edit's reasoning, it broke something
-  that was working.
+A script is fixed when its newest report at the current version succeeded and its `FIX_CHECK`
+lines show what was intended (documents found and saved, or `ALREADY_LOGGED_IN` on a later run).
+Then, as that script's iteration: remove every `FIX_CHECK` line, set the manifest's `status`
+(`verified`, the checks it proved, `last_updated`), keep the `Fix log:` summary short, and publish
+that clean-up the same way.
 
-**Advance when:** a run completes with no error entry and the script's own stated goal reached
-(login confirmed, or further, depending on what was broken).
+## Stopping a script
 
-## 4. Re-run and confirm the second run doesn't log in again
+Stop iterating on a script, and say why in the summary and in its manifest's `notes`, when:
 
-Once step 3 produces a clean run, run the exact same binary invocation a second time, with the
-session/cookie state that run left behind still in place (don't wipe
-`data/session/<name>.json`/`data/cookies/<name>.cookies.json` first — that's the point of this
-check). Read the new report and confirm:
+- the reports show a hard wall: an antibot that blocks `fyde.browser` too, a passkey-only login,
+  a site that's gone;
+- the failure is the user's, not the script's: `INVALID_CREDENTIALS`, `MFA_FAILED` or an
+  unanswered question (`error_code` tells it) is the script working as intended;
+- two iterations in a row brought nothing new (same failure, same place, checks that couldn't
+  tell more): the next step needs a person (an HAR capture, a manual run with `--dev`).
 
-- the script's `is_logged_in`-style check (or equivalent) passed on the restored session, and
-- the login request was **not** issued a second time (no new `fyde.http.post_form`/`post_json`
-  entry to the login URL in this run's report).
+## Summary to give the user
 
-If the second run logs in again anyway, the fix broke (or never covered) the already-logged-in
-check or the session/cookie restore — go back to step 3 and fix that specifically, then repeat
-step 4 until a second consecutive run skips login. This matters even for a script that didn't
-need a login fix at all: a patch elsewhere (a selector, a URL) can still regress this if it
-touches shared code.
-
-## 5. Confirm documents and their upload metadata
-
-If the script's job includes fetching documents, confirm the clean run from step 4 still saved
-at least one real document under `data/documents/<name>/` (content-type/byte-size consistent
-with a real file, not an HTML error page saved under a `.pdf` name), and that every
-`fyde.save_document(name, content, fields)` call still passes a human-readable `name` and
-nothing else (see README.md's "Document metadata"). If the original breakage touched this logic at all,
-re-run once more per the mechanics above after any change here.
-
-## Stopping
-
-- **Success**: step 5 confirms a clean run with no error entry, step 4's double-run check held,
-  and (if applicable) documents + metadata still come through. Report what was wrong and what
-  changed, and stop — don't keep iterating past a good run "to be safe."
-- **Stuck**: the same failure survives a genuine fix attempt with a different hypothesis, or the
-  blocker is architectural (bot detection that blocks even `fyde.browser`, no login flow to
-  reverse-engineer). Say plainly what's blocking it and why further script edits won't help —
-  don't loop indefinitely on a dead end.
-- **Token budget hit**: per step 1, the moment `baseline - current` from the
-  `<total_tokens>N tokens left</total_tokens>` reminder exceeds the budget the user gave you,
-  stop wherever you are (even mid-step) and report which step you reached and what's left.
-- **Needs the user**: a missing/incomplete HAR, an MFA/question prompt, or a diagnosis that
-  depends on seeing an authenticated page you have no way to fetch yourself.
-
-Never commit or push as part of this loop unless asked — leave the fixed/in-progress script as
-working-tree changes for the user to review.
+At the end, one line per script with a failed report: its name, its version, its state (fixed /
+published iteration `n`, waiting for a run / waiting for a run of version `v` / stopped, and
+why), and for each one published, the change and what its `FIX_CHECK <n>` will reveal.

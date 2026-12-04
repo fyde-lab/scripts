@@ -23,10 +23,8 @@ budget from step 1 — whichever comes first. Don't skip ahead: a later step's w
 -> read report -> fix -> advance loop assumes every earlier step already passed for real,
 against an actual run's report, not against an assumption of how the site "probably" works.
 
-This mirrors `fix-script`'s loop mechanics (same run command including `--dev`, same report
-format, same `secret.json` rule) but drives *forward* through new capability rather than
-backward from a known failure — if you get stuck debugging a step that already seemed to work
-before, switch to reasoning the way `fix-script` does rather than re-deriving it here.
+Once a script is published, fixing it when users' runs fail is `fix-script`'s job: it works
+from the reports users' clients upload, without running anything locally.
 
 ## Never call the website directly
 
@@ -44,8 +42,8 @@ than looking it up yourself.
 
 ## 0. Before starting
 
-- Check `scrapers/<name>/` doesn't already exist. If it does, this is a fix/extend job for
-  `fix-script`, not a new script.
+- Check `scrapers/<name>/` doesn't already exist. If it does, this is a fix/extend job, not a new script
+  (`fix-script` for one whose published runs fail).
 - Skim this repo's `CLAUDE.md` ("Host gotchas") for known walls. Pick the transport from the
   HAR in step 2:
   - **`fyde.http`** (plain HTTP with a Chrome TLS fingerprint + server-side HTML parsing with
@@ -225,9 +223,10 @@ Note the newest `data/reports/<name>_*.json` before running (`ls -t data/reports
 real third-party secrets/codes — stop, tell the user what's being asked, and let them either run
 it by hand or hand you the value back for one manual iteration.
 
-Read the newest `data/reports/<name>_*.json` after each run exactly as `fix-script` describes:
-last progress step reached, the error entry's message/line (if any), and HTTP entries (status,
-url, timing, and body — present thanks to `--dev`) — these tell you what the site actually
+Read the newest `data/reports/<name>_*.json` after each run (file names are
+`<name>_<started_at_ms>.json`; skim the actual JSON rather than assuming its shape): last progress
+step reached, the error entry's message and `[string "..."]:<line>` traceback (if any), and HTTP
+entries (status, url, timing, and body — present thanks to `--dev`) — these tell you what the site actually
 returned, which is more informative than the Lua error alone.
 
 ## 4. Recreate the login flow, plus an already-logged-in check
@@ -319,7 +318,7 @@ under `data/documents/<name>/` carry those names in their `.json` metadata.
   double-run check held. Report what the script does and where it still might be fragile
   (guessed selectors not visible in the HAR/test account, etc.), and stop.
 - **Stuck on a given step**: the same failure survives a genuinely different hypothesis at that
-  step (per `fix-script`'s diagnosis framing — selector drift, wrong URL, logged-out marker,
+  step (selector drift, wrong URL, logged-out marker,
   bot-detection that blocks even `fyde.browser`). Say plainly which step is blocked and why, rather than guessing
   further at the same step indefinitely.
 - **Token budget hit**: per step 1, the moment `baseline - current` from the
