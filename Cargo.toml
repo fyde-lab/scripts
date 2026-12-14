@@ -10,7 +10,7 @@ fyde-sdk = { git = "https://github.com/fyde-lab/sdk.git", branch = "master" }
 # commit as `fyde-sdk`.
 fyde-browser-wry = { git = "https://github.com/fyde-lab/sdk.git", branch = "master" }
 tokio = { version = "1", features = ["full"] }
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
@@ -20,8 +20,13 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # the same restricted Lua 5.4 stdlib ../sdk/src/domains/scrapers/service.rs's
 # `sandboxed_lua` uses, without a full `fyde_sdk::init_dev_scrapers` instance.
 mlua = { version = "0.12.1", features = ["lua54", "vendored"] }
-# `publish` talks to the server's `users.v1` and `admin.v1` gRPC services
-# itself (see `src/publish.rs`), rather than through `fyde-sdk`'s `Client`.
+# `publish` uploads to the script store's HTTP API (`src/publish.rs`), with
+# rustls on `ring` (installed there): no default features, which would bring
+# `aws-lc-rs`.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "http2", "json", "multipart"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# `admin-token` talks to the server's `users.v1` gRPC service itself (see
+# `src/admin_token.rs`), rather than through `fyde-sdk`'s `Client`.
 tonic = { version = "0.14.6", features = ["transport", "tls-ring", "tls-webpki-roots"] }
 tonic-prost = "0.14.6"
 prost = "0.14.4"

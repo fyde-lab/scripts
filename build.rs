@@ -8,10 +8,8 @@ const BUF_MODULE: &str = "buf.build/fyde-lab/api";
 /// `fyde-sdk`'s own build script reads.
 const PROTO_DIR_ENV: &str = "FYDE_PROTO_DIR";
 
-/// Compiles the gRPC services `publish` calls directly: `users.v1` (to log
-/// in and out), `admin.v1` (to write scripts and icons) and `scripts.v1` (to
-/// read a published script back, so an unchanged one isn't rewritten). Only
-/// their clients: this program never serves them.
+/// Compiles the gRPC service `admin-token` calls directly: `users.v1`, to log
+/// in. Only its client: this program never serves it.
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let proto_dir = match std::env::var_os(PROTO_DIR_ENV) {
         Some(dir) => {
@@ -27,14 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     tonic_prost_build::configure()
         .build_server(false)
-        .compile_protos(
-            &[
-                proto_dir.join("users/v1/users.proto"),
-                proto_dir.join("admin/v1/admin.proto"),
-                proto_dir.join("scripts/v1/scripts.proto"),
-            ],
-            &[proto_dir],
-        )?;
+        .compile_protos(&[proto_dir.join("users/v1/users.proto")], &[proto_dir])?;
 
     Ok(())
 }
