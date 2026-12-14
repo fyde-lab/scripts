@@ -2,6 +2,7 @@
 name = "fyde-scripts"
 version = "0.1.0"
 edition = "2024"
+license = "AGPL-3.0-or-later"
 
 [dependencies]
 fyde-sdk = { git = "https://github.com/fyde-lab/sdk.git", branch = "master" }

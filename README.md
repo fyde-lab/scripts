@@ -220,3 +220,9 @@ placeholders), a fresh storage directory and stdin closed; the script writes bot
 scraper's `manifest.json` `status` (leaving a passwordless scraper's `not_applicable` alone),
 prints one summary line per scraper and keeps the full logs under `data/smoke/`. It doesn't touch
 `notes`: update its "Smoke:" reason by hand. Browser-driven scrapers need a display (or Xvfb).
+
+## License
+
+Fyde's scripts are free software: you can redistribute them and/or modify them under the terms
+of the [GNU Affero General Public License](LICENSE) as published by the Free Software Foundation,
+either version 3 of the License, or (at your option) any later version.
