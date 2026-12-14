@@ -26,7 +26,8 @@ point at that repo's sources.
   backfilled history). The CLI and `publish` ignore it.
 - New scrapers follow the contract below; use the `create-script` skill (`.claude/skills/`) to
   write one, and `fix-script` to fix published ones from the reports their failed runs uploaded
-  (through the server's admin MCP, one published change + `FIX_CHECK` logs per iteration).
+  (read through the server's admin MCP, one change published to the store + `FIX_CHECK` logs per
+  iteration).
 
 ## Commands
 
@@ -36,7 +37,7 @@ cargo run -- check                           # load every script in the sandbox 
 cargo run -- list                            # every scraper with its manifest name/short description
 cargo run -- status [name...]                # print manifest `status` objects
 cargo run -- status-table                    # regenerate README.md's status table
-cargo run -- publish --username U --password-stdin [--server URL]   # publish every scraper as a public script (admin account; password on stdin, or --password P)
+cargo run -- publish [name...] [--store URL]   # upload scrapers to the script store, pending review (API token in FYDE_STORE_TOKEN, or --token-stdin)
 cargo run -q -- admin-token --username U --password-stdin [--server URL]   # open an admin session and print its token (e.g. the admin MCP's bearer token); never logs out
 tests/login_smoke.sh [name...]               # live-site smoke test with fake credentials (writes manifest status)
 ```
@@ -51,21 +52,27 @@ a bad `fyde.*` call.
 
 Dev shell: `shell.nix` via direnv (`use nix`) — pinned rustc, `protobuf`, and the
 `cmake`/`perl`/`go`/`clang` toolchain `../sdk`'s vendored BoringSSL needs. `../sdk`'s
-`build.rs`, and this crate's own (`users.v1` + `admin.v1` clients for `publish`), also need
+`build.rs`, and this crate's own (the `users.v1` client for `admin-token`), also need
 `buf` on `PATH` (or `FYDE_PROTO_DIR=../server/protos`).
 
 ## How `publish` works
 
-`src/publish.rs` doesn't use `fyde-sdk`: it calls the server's gRPC API directly. It logs in
-with OPAQUE over `users.v1` (same ciphersuite and Argon2id parameters as `../sdk`'s
-`users/crypto.rs`; keep them in sync), opening an admin session (`admin_session`, outside the
-plan's session limit), then writes through `admin.v1.AdminService`, which only
-an admin account may call: `CreateIcon` for each `logo.png`, then `UpdateScript` on the
-script already on the server with the manifest's `name` (type `scraper`, whoever owns it,
-from `ListScripts`) or `CreateScript`. An existing script is first read back with
-`scripts.v1`'s `FetchScript` (the admin listing has no content) and left alone if every field
-`UpdateScript` would write already matches, so an unchanged scraper keeps its version. It logs
-out at the end, even after a failure.
+Scripts live in the script store (fyde-lab/store): the fyde server only serves each script's
+latest version approved there. `src/publish.rs` uploads each scraper folder as is
+(`manifest.json`, `script.lua`, `logo.png` when present, type `scraper`) to the store's
+`POST /api/v1/publish` (`--store`, or `FYDE_STORE_URL`, default `http://127.0.0.1:40060`), with
+an API token of a store account (`Authorization: Bearer`; `FYDE_STORE_TOKEN`, or the first line
+of stdin with `--token-stdin`; created on the store under /my/tokens, shown once, `fst_...`).
+The store parses the manifest itself (keep its reader, `scripts::manifest`, in step with
+`ScraperManifest`) and makes it a new version of that account's script with the manifest's
+`name`, or a new script, **pending an admin's review** on the store; it adds nothing when the
+latest version already holds the same content, so an unchanged scraper keeps its version. A
+manifest is loaded here first, so a malformed one fails like `check`. One scraper refused
+doesn't stop the others: the command fails at the end naming them.
+
+`admin-token` (`src/admin_token.rs`) still logs into the fyde server: OPAQUE over `users.v1`
+(same ciphersuite and Argon2id parameters as `../sdk`'s `users/crypto.rs`; keep them in sync),
+opening an admin session whose token it prints, for the server's admin MCP.
 
 ## How `run` works
 

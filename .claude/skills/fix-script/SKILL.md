@@ -1,6 +1,6 @@
 ---
 name: fix-script
-description: "Fix the scraper scripts whose runs fail in production, from their uploaded reports only: connect to the fyde server's admin MCP, list every script with failed reports, and for each one make one small, report-grounded change plus FIX_CHECK logs that will prove (or disprove) it, then publish it with update_script. Never makes an HTTP call: the next user run uploads a new report, and the next invocation picks the debug up from there, one step further each time. Use whenever asked to fix, debug or look at failing/broken scrapers or scripts, their reports, or to continue a previous fix iteration."
+description: "Fix the scraper scripts whose runs fail in production, from their uploaded reports only: connect to the fyde server's admin MCP, list every script with failed reports, and for each one make one small, report-grounded change plus FIX_CHECK logs that will prove (or disprove) it, then publish it to the script store with `cargo run -- publish <name>`. Never makes an HTTP call: the next user run uploads a new report, and the next invocation picks the debug up from there, one step further each time. Use whenever asked to fix, debug or look at failing/broken scrapers or scripts, their reports, or to continue a previous fix iteration."
 ---
 
 # fix-script: report-driven, iterative fixing of failing scrapers
@@ -15,7 +15,7 @@ skill:
 2. make **one simple change** that this report justifies, and add **checks** to the script
    (`FIX_CHECK` logs) that will show, in the next report, whether the change worked and what the
    next step looks like,
-3. publish the script,
+3. publish the script to the store, where an admin approves it,
 4. a user runs it again and their client uploads a new report,
 5. the next invocation of this skill starts from that new report.
 
@@ -55,7 +55,8 @@ or refute is a wasted iteration.
 
 The server (`../server`, `src/domains/mcp/`) exposes administration as MCP tools, on its own port
 (default `40052`, path `/mcp`), behind `Authorization: Bearer <admin session token>`. This skill
-uses `list_scripts`, `get_script`, `list_reports`, `get_report` and `update_script`.
+uses `list_scripts`, `get_script`, `list_reports` and `get_report` (its `update_script` is
+retired: scripts are written in the script store, fyde-lab/store, see step 5).
 
 If those tools aren't available in the session, stop and ask the user to connect it, e.g.
 `claude mcp add --transport http fyde https://<server>/mcp --header "Authorization: Bearer <admin token>"`,
@@ -167,11 +168,15 @@ Publishing changes the script for every user who enabled it, so first show the u
 script of this invocation, the diagnosis, the diff and what `FIX_CHECK <n>` will tell, and ask
 once for the go-ahead (one question for the whole batch is fine). Then, per script:
 
-1. `get_script` again, and call `update_script` with **every field as it is** (name,
-   descriptions, `is_public`, `type`, `parameters`, `icon_id`) except `script` (the new source)
-   and, if they changed, `allowed_domains` / `uses_browser` from the manifest. `update_script`
-   replaces every field: one left out is erased.
-2. Note the new `version` it returns: the next invocation waits for a report at that version.
+1. `cargo run -- publish <dir>`: uploads the scraper folder to the script store
+   (fyde-lab/store) as a new version of the token's account's script with the manifest's `name`.
+   It needs a store API token (`FYDE_STORE_TOKEN`, or `--token-stdin`; created on the store under
+   /my/tokens) and `--store URL` (or `FYDE_STORE_URL`). If none is set, ask the user to run the
+   command themselves. The token's account must own the script (the one it was published or
+   imported under).
+2. The new version is **pending review**: fyde keeps serving the latest approved one until an
+   admin approves it on the store (`/admin/reviews`). Tell the user it needs approving, and note
+   the version `publish` logs: the next invocation waits for a report at that version.
 
 Leave the repo changes (`script.lua`, `manifest.json`, `changelog.md`, `README.md`) in the working tree for the
 user to commit, so that a later `cargo run -- publish` from the repo doesn't revert what was

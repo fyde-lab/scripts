@@ -9,10 +9,11 @@ use fyde_sdk::{OnScraperProgress, OnScraperQuestion, ProgressEvent, init_dev_scr
 use serde::Deserialize;
 use serde_json::Value;
 
+mod admin_token;
 mod browser_usage;
 mod publish;
 
-/// Runs, or publishes to a fyde server, the Lua scraper scripts under
+/// Runs, or publishes to the script store, the Lua scraper scripts under
 /// `scrapers/`. Ported from `demo-rust-fyde`.
 #[derive(Parser)]
 struct Cli {
@@ -29,11 +30,11 @@ enum Command {
     /// uploaded.
     Run(RunArgs),
 
-    /// Publishes every scraper's `script.lua` under `scrapers/` to a fyde
-    /// server as a public script, through its admin API
-    /// (`admin.v1.AdminService`, called directly over gRPC): the account
-    /// must be an admin.
-    Publish(LoginArgs),
+    /// Uploads scrapers to the script store (fyde-lab/store) through its
+    /// API, as the store account an API token belongs to: each becomes a
+    /// new version of that account's script with the manifest's `name` (or
+    /// a new script), pending an admin's review, unless it's unchanged.
+    Publish(PublishArgs),
 
     /// Logs into a fyde server as an admin and prints the new admin
     /// session's token on stdout, for clients that authenticate with it as a
@@ -107,7 +108,26 @@ struct RunArgs {
     visible: bool,
 }
 
-/// How `publish` and `admin-token` log into the server as an admin.
+/// Where and as whom `publish` uploads.
+#[derive(Parser)]
+struct PublishArgs {
+    /// Names of the scrapers to publish, each the name of a folder under
+    /// `scrapers/`. Publishes every scraper when none are given.
+    scrapers: Vec<String>,
+
+    /// Base URL of the script store.
+    #[arg(long, env = "FYDE_STORE_URL", default_value = "http://127.0.0.1:40060")]
+    store: String,
+
+    /// Read the store API token from the first line of stdin instead of the
+    /// `FYDE_STORE_TOKEN` environment variable (e.g. `pass show fyde-store |
+    /// cargo run -- publish --token-stdin`). Create one on the store under
+    /// /my/tokens.
+    #[arg(long)]
+    token_stdin: bool,
+}
+
+/// How `admin-token` logs into the server as an admin.
 #[derive(Parser)]
 struct LoginArgs {
     /// Base URL of the fyde server to log into.
@@ -124,8 +144,8 @@ struct LoginArgs {
     password: Option<String>,
 
     /// Read the admin account's password from the first line of stdin
-    /// instead of `--password` (e.g. `pass show fyde | cargo run -- publish
-    /// --username U --password-stdin`).
+    /// instead of `--password` (e.g. `pass show fyde | cargo run -q --
+    /// admin-token --username U --password-stdin`).
     #[arg(long, conflicts_with = "password")]
     password_stdin: bool,
 }
@@ -150,7 +170,12 @@ struct ScraperManifest {
     /// to run it and to match it against an already-published script.
     name: String,
     /// The script's own description, written for display in a marketplace
-    /// listing.
+    /// listing. Only checked for here: `publish` sends the manifest file
+    /// as is, and the store reads it.
+    #[allow(
+        dead_code,
+        reason = "read by the store, from the manifest file publish sends"
+    )]
     description: String,
     /// A one-line summary, shorter than `description`, for display where
     /// space is limited (e.g. a marketplace list row).
@@ -199,8 +224,14 @@ struct ScraperManifest {
 }
 
 /// One entry of a [`ScraperManifest`]'s `parameters`, in the manifest's own
-/// JSON shape (optional `placeholder`/`required`/`secret`).
+/// JSON shape (optional `placeholder`/`required`/`secret`). Only `type` and
+/// `choices` are read here (`check_parameter_choices`); the rest is only
+/// checked for, since `publish` sends the manifest file as is.
 #[derive(Deserialize)]
+#[allow(
+    dead_code,
+    reason = "read by the store, from the manifest file publish sends"
+)]
 struct ManifestParameter {
     label: String,
     #[serde(default)]
@@ -385,7 +416,7 @@ async fn main() -> Result<()> {
     match cli.command {
         Some(Command::Run(args)) => run(args).await,
         Some(Command::Publish(args)) => publish::publish(args).await,
-        Some(Command::AdminToken(args)) => publish::admin_token(args).await,
+        Some(Command::AdminToken(args)) => admin_token::admin_token(args).await,
         Some(Command::Check) => check(),
         Some(Command::List) => list(),
         Some(Command::Status(args)) => status(args),
