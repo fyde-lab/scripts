@@ -94,6 +94,7 @@ function M.run(params)
         local label = fyde.html.select(product.html, "a[href^='/nav/codic/']")[1]
         save_pdf(ROOT .. href, (y and (y .. "-" .. m .. "-" .. d) or "") .. "-" .. sanitize(label and label.text or (product.attrs["data-omniture-codic"] or "produit")) .. ".pdf", {
           name = "Facture Darty " .. (label and trim(label.text) or ""),
+          attributes = { issuer = helpers.string_value("Darty") },
         })
       end
     end
