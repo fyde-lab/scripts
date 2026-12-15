@@ -111,6 +111,7 @@ function M.run(params)
         save_pdf("https://riders.uber.com/invoice-gen" .. invoices[1].document_path, date .. "_uber_" .. uuid .. ".pdf", {
           name = "Facture Uber " .. date,
           issued_on = helpers.iso_date(date),
+          attributes = { issuer = helpers.string_value("Uber") },
         })
       end
     end
