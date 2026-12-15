@@ -107,6 +107,11 @@ function M.run(params)
       save_pdf(API .. "/billing/v1/invoices/" .. tostring(invoice.organization_id) .. "/" .. tostring(invoice.start_date) .. "/" .. tostring(invoice.id) .. "?format=pdf",
         date .. "_" .. tostring(invoice.total_taxed) .. "_" .. tostring(invoice.currency) .. ".pdf", {
           name = "Facture Scaleway " .. date,
+          attributes = {
+            issuer = helpers.string_value("Scaleway"),
+            -- An invoice covers its billing period, from `start_date`.
+            period_start = helpers.date_value(date),
+          },
         }, headers)
     end
   end
