@@ -130,9 +130,16 @@ end
 --- town on its address line.
 local function describe(card)
   local title = card.title
-  local doc = { name = title }
+  -- Every document here is the DGFiP's; a card's payment deadline is its own.
+  local attributes = {
+    issuer = helpers.string_value("DGFiP"),
+    due_on = helpers.date_value(card.due),
+  }
+  local doc = { name = title, attributes = attributes }
 
-  if title:match("^Avis d'impôt %d%d%d%d sur les revenus.- %d%d%d%d$") then
+  local tax_year = title:match("^Avis d'impôt %d%d%d%d sur les revenus.- (%d%d%d%d)$")
+  if tax_year then
+    attributes.tax_year = helpers.integer_value(tax_year)
     return doc
   end
 
@@ -142,6 +149,8 @@ local function describe(card)
       .. "%(le (%d%d)/(%d%d)/(%d%d%d%d), à (%d%d):(%d%d)%)$"
   )
   if notice_year then
+    attributes.tax_year = helpers.integer_value(income_year)
+    doc.issued_on = helpers.iso_date(d .. "/" .. m .. "/" .. y)
     doc.name = string.format(
       "Avis de situation déclarative %s sur les revenus %s du %s",
       notice_year, income_year, long_datetime(d, m, y, hh, mm)
@@ -153,6 +162,8 @@ local function describe(card)
     "^Déclaration en ligne des revenus (%d%d%d%d) %(le (%d%d)/(%d%d)/(%d%d%d%d), à (%d%d):(%d%d)%)$"
   )
   if income_year then
+    attributes.tax_year = helpers.integer_value(income_year)
+    doc.issued_on = helpers.iso_date(d .. "/" .. m .. "/" .. y)
     doc.name = string.format(
       "Déclaration en ligne des revenus %s du %s", income_year, long_datetime(d, m, y, hh, mm)
     )
@@ -162,6 +173,7 @@ local function describe(card)
   -- "Déclaration automatique : vos informations connues de l'administration (revenus 2022)"
   income_year = title:match("^Déclaration automatique.-%(revenus (%d%d%d%d)%)$")
   if income_year then
+    attributes.tax_year = helpers.integer_value(income_year)
     doc.name = "Déclaration automatique des revenus " .. income_year
     return doc
   end
@@ -178,6 +190,7 @@ local function describe(card)
   -- per property, so the property's town goes in the name.
   local local_year = title:match("^Avis de taxes? .-(%d%d%d%d)$")
   if local_year then
+    attributes.property = helpers.string_value(card.address)
     if card.town then
       doc.name = title .. " - " .. title_case(card.town)
     end
@@ -342,7 +355,7 @@ end
 --- Every document card of the Documents page, per year tab (`div.fr-collapse#<year>`; the page
 --- renders each card twice, in its mobile and desktop layouts, hence the dedup by href). A card
 --- is a title link and optional description lines ("<address>, <dept> <TOWN>" and/or "Date
---- limite de paiement : DD/MM/YYYY"); only the town is read.
+--- limite de paiement : DD/MM/YYYY").
 local function extract_documents(html)
   local docs = {}
   local seen = {}
@@ -359,6 +372,9 @@ local function extract_documents(html)
           if desc then
             local first_line = clean_text(desc.html:match("^<p[^>]*>(.-)<br") or "")
             doc.town = first_line:match(",%s*%d+%s+(.+)$")
+            -- The whole "<address>, <dept> <TOWN>" line, when it is one.
+            doc.address = doc.town and first_line or nil
+            doc.due = clean_text(desc.text):match("[Dd]ate limite de paiement%s*:%s*(%d%d/%d%d/%d%d%d%d)")
           end
           if doc.title == "" then
             doc.title = "Document " .. year
@@ -516,6 +532,8 @@ function M.run(params)
       if download.status == 200 and not download.content_type:find("html", 1, true) then
         fyde.save_document(unique_filename(doc.name), download.body, {
           name = doc.name,
+          issued_on = doc.issued_on,
+          attributes = doc.attributes,
         })
         mark_saved(url)
       else
