@@ -89,7 +89,12 @@ function M.run(params)
           local d, m, y = (date and date.text or ""):match("(%d+)/(%d+)/(%d+)")
           save_pdf(SECURE .. pdf.attrs.href, (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_Materiel.net_" .. sanitize(ref and ref.text or "") .. ".pdf", {
             name = "Facture Materiel.net " .. (date and trim(date.text) or ""),
-            attributes = { issuer = helpers.string_value("Materiel.net") },
+            -- The order's date and number: the site states no other for its invoice.
+            issued_on = y and helpers.iso_date(d .. "/" .. m .. "/" .. y) or nil,
+            attributes = {
+              issuer = helpers.string_value("Materiel.net"),
+              reference = ref and helpers.string_value(trim(ref.text)) or nil,
+            },
           })
         end
       end
