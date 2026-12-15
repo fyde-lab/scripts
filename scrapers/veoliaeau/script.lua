@@ -74,6 +74,7 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "veolia_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Document Veolia Eau" .. " " .. label,
+        attributes = { issuer = helpers.string_value("Veolia Eau") },
       })
     end
   end
