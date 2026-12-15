@@ -110,6 +110,7 @@ local DOCUMENTS = {
     filename = "mon-attestation-de-couverture.pdf",
     fields = {
       name = "Attestation de couverture Mercer",
+      attributes = { issuer = helpers.string_value("Mercer") },
     },
   },
   {
@@ -118,6 +119,7 @@ local DOCUMENTS = {
     filename = "CarteTiersPayant.pdf",
     fields = {
       name = "Carte de tiers payant Mercer",
+      attributes = { issuer = helpers.string_value("Mercer") },
     },
   },
 }
@@ -227,11 +229,13 @@ local function list_refunds()
   for amount, date in (main and main.text or ""):gmatch(CLAIM_LABEL) do
     amount = amount:gsub(NBSP, ""):gsub(NNBSP, "")
     date = date:gsub(NBSP, " ")
-    table.insert(labels, amount .. " € remboursé le " .. date)
+    table.insert(labels, { text = amount .. " € remboursé le " .. date, amount = amount, date = date })
   end
   if #labels == #refunds then
     for i, refund in ipairs(refunds) do
-      refund.label = labels[i]
+      refund.label = labels[i].text
+      refund.amount = labels[i].amount
+      refund.date = labels[i].date
     end
   else
     fyde.log.warn(string.format("found %d claim(s) but %d label(s), naming by id only", #refunds, #labels))
@@ -272,6 +276,11 @@ function M.run(params)
     fyde.progress.update(i, #refunds)
     save(refund_page(refund.id), refund_href(refund.id), "mon-decompte-" .. refund.id .. ".pdf", {
       name = "Décompte Mercer - " .. (refund.label or ("remboursement " .. refund.id)),
+      attributes = {
+        issuer = helpers.string_value("Mercer"),
+        reimbursed_amount = helpers.amount(refund.amount),
+        paid_on = helpers.date_value(refund.date),
+      },
     })
   end
 
