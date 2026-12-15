@@ -9,6 +9,9 @@
 -- invalid" / "This credential does not exist" / "This credential is not valid" / "This call has
 -- not been granted" or a 400 "Invalid signature" were LOGIN_FAILED, reported here as
 -- INVALID_CREDENTIALS - then `GET /me/bill/<id>` gives the date, price and `pdfUrl`.
+-- Refunds (avoirs) come next through `GET /me/refund` and `/me/refund/<id>`: ported from woob's
+-- ovh module, which saves refunds next to bills (through the web session instead); unconfirmed,
+-- and a failure there only skips them.
 -- Unverified (see README.md).
 
 local M = {}
@@ -123,6 +126,27 @@ function M.run(params)
         name = "Facture OVH " .. tostring(bill.billId),
       })
     end
+  end
+
+  -- Refunds (avoirs), after the bills and guarded so they can never break them: woob's ovh module
+  -- saves them next to the bills (its web session's `engine/2api/sws/billing/refunds`); the API's
+  -- counterpart is `GET /me/refund` (ids) then `GET /me/refund/<id>` (date, price, `pdfUrl`).
+  -- Unconfirmed, as is whether a consumer key granted only `/me/bill*` may call it (a 403 there
+  -- is only logged).
+  local ok, err = pcall(function()
+    for _, id in ipairs(api("/me/refund") or {}) do
+      local refund = api("/me/refund/" .. id)
+      if type(refund) == "table" and refund.pdfUrl then
+        local date = tostring(refund.date):sub(1, 10)
+        local price = refund.priceWithTax and refund.priceWithTax.text or ""
+        save_pdf(refund.pdfUrl, date .. "_" .. price:gsub("%s", "") .. "_" .. tostring(refund.refundId) .. ".pdf", {
+          name = "Avoir OVH " .. tostring(refund.refundId),
+        })
+      end
+    end
+  end)
+  if not ok then
+    fyde.log.warn("skipping OVH refunds: " .. tostring(err))
   end
   fyde.progress.step("done")
 end
