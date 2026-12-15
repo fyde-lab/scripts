@@ -88,7 +88,12 @@ function M.run(params)
         local ref = fyde.html.select(order.html, ".cell-nb-order")[1]
         save_pdf(SECURE .. "/Orders/DownloadOrderInvoice" .. query, (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_ldlc_" .. sanitize(ref and ref.text or "") .. ".pdf", {
           name = "Facture LDLC " .. (date and trim(date.text) or ""),
-          attributes = { issuer = helpers.string_value("LDLC") },
+          -- The order's date and number: the site states no other for its invoice.
+          issued_on = y and helpers.iso_date(d .. "/" .. m .. "/" .. y) or nil,
+          attributes = {
+            issuer = helpers.string_value("LDLC"),
+            reference = ref and helpers.string_value(trim(ref.text)) or nil,
+          },
         })
       end
     end
