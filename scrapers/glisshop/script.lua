@@ -54,7 +54,12 @@ function M.run(params)
       local number = text:match("(%d%d%d%d%d+)") or "commande"
       save_pdf(absolute(BASE, link.attrs.href), sanitize(date) .. "_" .. number .. "_glisshop.pdf", {
         name = "Facture Glisshop " .. date,
-        attributes = { issuer = helpers.string_value("Glisshop") },
+        -- The order's date and number: the site states no other for its invoice.
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Glisshop"),
+          reference = number ~= "commande" and helpers.string_value(number) or nil,
+        },
       })
     end
   end
