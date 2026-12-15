@@ -192,7 +192,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`proton`](scrapers/proton/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Proton human verification (challenge) | 2026-11-20 |
 | [`red`](scrapers/red/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`saur`](scrapers/saur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA v3 | 2026-10-11 |
-| [`scaleway`](scrapers/scaleway/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
+| [`scaleway`](scrapers/scaleway/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-12-15 |
 | [`sfr`](scrapers/sfr/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`sfrbox`](scrapers/sfrbox/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`silae`](scrapers/silae/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
