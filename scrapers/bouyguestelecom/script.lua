@@ -432,6 +432,11 @@ local function save_invoice(invoice)
   fyde.save_document(sanitize((invoice.date or "facture") .. "_bouyguestelecom_" .. slug) .. ".pdf", body, {
     name = name,
     issued_on = helpers.iso_date(invoice.date),
+    attributes = {
+      issuer = helpers.string_value("Bouygues Telecom"),
+      total_amount = helpers.amount(invoice.amount),
+      contract_reference = helpers.string_value(invoice.line),
+    },
   })
   mark_saved(key)
   return true
