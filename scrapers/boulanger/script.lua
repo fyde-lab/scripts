@@ -72,6 +72,7 @@ function M.run(params)
       if url then
         save_pdf(url, sanitize(date) .. "_" .. amount .. "_" .. (ref and trim(ref.text) or "") .. ".pdf", {
           name = "Facture Boulanger " .. date,
+          attributes = { issuer = helpers.string_value("Boulanger") },
         })
       end
     end
