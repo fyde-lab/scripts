@@ -106,7 +106,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | Scraper | State | Login page found | Login KO detected | Login OK | Fetching OK | Antibot | Last updated |
 |---|---|---|---|---|---|---|---|
 | [`alan`](scrapers/alan/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`amazon`](scrapers/amazon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, Akamai Bot Manager, Arkose Labs captcha | 2026-10-11 |
+| [`amazon`](scrapers/amazon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, Akamai Bot Manager, Arkose Labs captcha | 2026-12-15 |
 | [`ameli`](scrapers/ameli/manifest.json) | ❌ broken | ✅ | ✅ | ✅ | ❌ | ⚠️ F5 BIG-IP ASM | 2026-12-04 |
 | [`aprr`](scrapers/aprr/manifest.json) | 🚧 wip | ✅ | ➖ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`ascoresante`](scrapers/ascoresante/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
