@@ -1,5 +1,6 @@
 Scraper for PayFit (app.payfit.com), the payroll software: logs in through the embedded browser (e-mail, password, optional verification code) and downloads the employee's payslips and expense-report receipts.
 
+- 2026-12-15: set the payslips' `period_start`/`period_end` (the calendar month of the label, e.g. "juillet 2023") — scripts now set documents' attributes, which the app no longer reads off the PDF
 - 2026-12-04: on the app's "Erreur inattendue" sign-in page, click "Retour à la page de connexion", and if it comes back sign out of Auth0 (`login.payfit.com/v2/logout`) and log in again — every second run reusing a session landed there and died with "login form not found"
 - 2026-12-04: rewrote the document fetching from a HAR capture, the app's JS bundles and local runs: payslips from `/payslips` (narrow layout's `div[role=button]` per month, confirmed; wide layout's month links + `#payslipDownload`, from the bundles) instead of guessed `a[href*=.pdf]` selectors, skipping months already saved — the old selectors matched nothing the app renders
 - 2026-12-04: added expense receipts (notes de frais) from the Documents page's rows typed "Justificatif de note de frais", saved once per file — asked for; the expenses page only renders its download buttons on a wide window, and the hidden webview is narrow
