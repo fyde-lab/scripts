@@ -84,6 +84,8 @@ function M.run(params)
       local date = tostring(invoice.created_at):sub(1, 10)
       save_pdf(invoice.invoice_url, date .. "_" .. tostring(invoice.total) .. "EUR_" .. tostring(invoice.id) .. ".pdf", {
         name = "Facture Productboard " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value("Productboard") },
       })
     end
   end
