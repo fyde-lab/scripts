@@ -222,6 +222,11 @@ local function portal_invoices(html, anchor)
     local mon, day = text:match("^(%a%a%a)%a*%.?%s+(%d%d?)")
     local month = mon and MONTH_INDEX[mon]
     local explicit_year = text:match("^%a+%.?%s+%d%d?,%s*(%d%d%d%d)")
+    -- "$12.00": Kagi bills in US dollars.
+    local dollars = text:match("%$%s*([%d,]*%d%.?%d*)")
+    if inv and dollars then
+      inv.amount = helpers.amount((dollars:gsub(",", "")), "USD")
+    end
     if inv and month then
       if explicit_year then
         year = tonumber(explicit_year)
@@ -255,7 +260,14 @@ local function save_invoice(inv)
   local url = "https://pay.stripe.com/invoice/" .. inv.acct .. "/" .. inv.token .. "/pdf?s=ap"
   local resp = fyde.http.download(url)
   if resp.status == 200 and (resp.body or ""):sub(1, 4) == "%PDF" then
-    fyde.save_document(helpers.sanitize(file .. ".pdf"), resp.body, { name = name })
+    fyde.save_document(helpers.sanitize(file .. ".pdf"), resp.body, {
+      name = name,
+      issued_on = inv.date and helpers.iso_date(string.format("%d/%d/%d", inv.date.day, inv.date.month, inv.date.year)) or nil,
+      attributes = {
+        issuer = helpers.string_value("Kagi"),
+        total_amount = inv.amount,
+      },
+    })
     helpers.mark_saved(key)
   else
     fyde.log.warn(string.format("skipping %s (status %d, content-type %s)", file, resp.status, tostring(resp.content_type)))
