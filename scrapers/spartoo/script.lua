@@ -53,6 +53,8 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(BASE .. "/facturesclient.php?" .. order, (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_spartoo_" .. sanitize(trim(link.text):match("^(%S+)") or "") .. ".pdf", {
         name = "Facture Spartoo " .. date,
+        -- The order's date: the site states no other for its invoice.
+        issued_on = helpers.iso_date(date),
         attributes = { issuer = helpers.string_value("Spartoo") },
       })
     end
