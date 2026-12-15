@@ -70,6 +70,11 @@ function M.run(params)
       local date = tostring(invoice.date):sub(1, 10)
       save_pdf(invoice.downloadUrl, date .. "_luko_" .. string.format("%.2f", (tonumber(invoice.amount) or 0) / 100) .. "EUR.pdf", {
         name = "Facture Luko " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Luko"),
+          total_amount = helpers.minor_amount(invoice.amount),
+        },
       })
     end
   end
@@ -89,6 +94,7 @@ function M.run(params)
     if doc.url then
       save_pdf(doc.url, "luko_" .. sanitize(doc.title) .. ".pdf", {
         name = tostring(doc.title),
+        attributes = { issuer = helpers.string_value("Luko") },
       })
     end
   end
