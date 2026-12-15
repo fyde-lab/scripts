@@ -121,7 +121,11 @@ local function save(action, doc)
   local iso = y and (y .. "-" .. m .. "-" .. d) or doc.date
   local filename = string.format("finistere-assurance_%s_%s_%s.pdf", doc.kind, iso, doc.id)
   local name = "Finistère Assurance - " .. doc.kind .. (doc.date ~= "" and (" du " .. doc.date) or "")
-  fyde.save_document(helpers.sanitize(filename), resp.body, { name = name })
+  fyde.save_document(helpers.sanitize(filename), resp.body, {
+    name = name,
+    issued_on = helpers.iso_date(doc.date),
+    attributes = { issuer = helpers.string_value("Finistère Assurance") },
+  })
   helpers.mark_saved(key)
 end
 
