@@ -104,6 +104,7 @@ function M.run(params)
         if ok and type(bytes) == "string" and bytes:sub(1, 4) == "%PDF" then
           fyde.save_document(sanitize((year and (year .. "-" .. month .. "-" .. day) or "") .. "_thomann_" .. number .. ".pdf"), bytes, {
             name = "Facture Thomann " .. number,
+            attributes = { issuer = helpers.string_value("Thomann") },
           })
         else
           fyde.log.warn("no invoice PDF for order " .. number .. ": " .. tostring(ok and "not a PDF" or bytes))
