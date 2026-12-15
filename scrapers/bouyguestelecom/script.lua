@@ -431,6 +431,7 @@ local function save_invoice(invoice)
   local slug = line ~= "" and line or title:gsub("%s+", "-")
   fyde.save_document(sanitize((invoice.date or "facture") .. "_bouyguestelecom_" .. slug) .. ".pdf", body, {
     name = name,
+    issued_on = helpers.iso_date(invoice.date),
   })
   mark_saved(key)
   return true

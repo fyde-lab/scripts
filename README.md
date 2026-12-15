@@ -42,11 +42,17 @@ listing), all following the shared conventions below; the tables below list them
   `MFA_FAILED` (both raised with `error(code, 0)`, so the message carries nothing else). Any other
   failure (captcha, vendor down, site changed) is a free-form error.
 - **Markers.** `LOGIN_PAGE_FOUND` is logged once the login form/endpoint has been recognised.
-- **Document metadata.** A script passes `fyde.save_document` only a human-readable `name`
+- **Document metadata.** A script passes `fyde.save_document` a human-readable `name`
   (e.g. `{ name = "Facture EDF mars 2025" }`): the file name it saves under is the document's
-  original name. Its type and the folder it's filed in are guessed by the app from its text
-  (the folder by the user's folder descriptions), so scripts never set a type, a category or
-  attributes.
+  original name. It also sets what it reads off the site, since the app no longer reads it off
+  the PDF: the date the document was issued on (`issued_on`, `YYYY-MM-DD`: pass the site's date
+  through `helpers.iso_date`, which gives nil for anything it can't read) and its attributes
+  (`attributes`, keyed by a default attribute's name, each tagged with its type:
+  `{ net_pay = { type = "amount", value = { minor_units = 215050, currency = "EUR" } } }`). Set
+  only a value the site states as such (an order date isn't an invoice date): an invalid one
+  fails the upload. Its type and the folder it's filed in are still guessed by the app from its
+  text (the folder by the user's folder descriptions), so scripts never set a type or a
+  category.
 - **Shared code.** The Lua sandbox has no `require`, so the generic helpers (error contract,
   string/URL utilities, form submission, PDF download and browser polling) ship with the sdk as `fyde.helpers`
   (`../sdk/src/domains/scrapers/host/helpers.lua`); each script aliases the ones it uses
