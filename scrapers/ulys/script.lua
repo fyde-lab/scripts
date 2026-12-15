@@ -351,9 +351,18 @@ local function save_invoice(token, account_id, invoice, title)
     return false
   end
   local date = (invoice.invoiceDate or ""):match("^(%d%d%d%d%-%d%d%-%d%d)") or "undated"
+  -- The invoice date is the last day of the billed month (see `invoice_title`).
+  local period_start, period_end = helpers.month_period(date:match("^(%d%d%d%d)%-(%d%d)"))
   fyde.save_document(helpers.sanitize("Ulys_" .. date .. "_" .. tostring(invoice.id) .. ".pdf"), pdf, {
     name = title,
     issued_on = helpers.iso_date(invoice.invoiceDate),
+    attributes = {
+      issuer = helpers.string_value("VINCI Autoroutes"),
+      -- The holder's customer number, which every invoice of the contract carries.
+      contract_reference = helpers.string_value(holder),
+      period_start = period_start,
+      period_end = period_end,
+    },
   })
   helpers.mark_saved(url)
   return true
