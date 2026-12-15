@@ -36,13 +36,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-11-19",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
     "documents_fetched": "passed",
     "antibot_name": "Akamai Bot Manager",
     "antibot_status": "present",
-    "notes": "Real-credential run on 2026-11-19: login + e-mail code and bill downloads work in the webview; on a restored session (no new login) the bills are listed but every download hangs"
+    "notes": "Real-credential run on 2026-11-19: login + e-mail code and bill downloads work in the webview; on a restored session (no new login) the bills are listed but every download hangs. 2026-12-15, unconfirmed: a restored session now opens getUserStatus and checkAuthenticate (/services/rest/...) in the webview before the bills, as woob's edfparticulier does after every login (it says the REST API otherwise reports an invalid session); not tested live"
   }
 }

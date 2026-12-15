@@ -137,7 +137,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`doctolib`](scrapers/doctolib/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`eaudubassinrennais`](scrapers/eaudubassinrennais/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-10-11 |
 | [`eaudugrandlyon`](scrapers/eaudugrandlyon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`edf`](scrapers/edf/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-11-19 |
+| [`edf`](scrapers/edf/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-12-15 |
 | [`ekwateur`](scrapers/ekwateur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare Turnstile | 2026-10-11 |
 | [`electricitestrasbourg`](scrapers/electricitestrasbourg/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`enercoop`](scrapers/enercoop/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
