@@ -109,6 +109,8 @@
 
 local M = {}
 
+local string_value = fyde.helpers.string_value
+
 -- Login error contract shared with every scraper (see
 -- README.md): a rejected username/password fails with exactly INVALID_CREDENTIALS, a rejected
 -- or unanswered one-time code with exactly MFA_FAILED.
@@ -377,6 +379,7 @@ function M.run(params)
     local bulletin_ids = real_ids(fyde.browser:html(), "affichagePdf")
     fyde.log.info(#bulletin_ids .. " bulletin(s) de salaire found")
     download_and_save(bulletin_ids, "bulletin", "bulletin de salaire", {
+      attributes = { issuer = string_value("Cesu (Urssaf)") },
     })
   else
     fyde.log.warn('could not find the "Mes déclarations" menu link on the dashboard')
@@ -389,6 +392,7 @@ function M.run(params)
     local attestation_ids = real_ids(fyde.browser:html(), "affichagePdf")
     fyde.log.info(#attestation_ids .. " attestation(s) fiscale(s) found")
     download_and_save(attestation_ids, "attestation_fiscale", "attestation fiscale", {
+      attributes = { issuer = string_value("Cesu (Urssaf)") },
     })
   else
     fyde.log.warn('could not find the "Mon avantage fiscal" menu link on the current page')
