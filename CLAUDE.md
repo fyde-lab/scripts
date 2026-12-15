@@ -154,6 +154,23 @@ the ones a script uses at its top (`local helpers = fyde.helpers`, `local fail =
 ...) instead of copying them. A helper more than one script needs goes into `helpers.lua` (an
 sdk change), not into a script.
 
+## Plain HTTP first, the browser only where it's needed
+
+Prefer `fyde.http` (the site's JSON APIs, or its HTML) to `fyde.browser`: it's faster, needs no
+webview, and its runs are easier to debug from reports. Reach for the browser only when plain
+HTTP can't get through: a complex login page, or an antibot whose JS must actually run (F5's form
+hooks on `ameli`, Akamai, DataDome), a captcha a human must solve.
+
+Even then, keep the browser to the login phase, then reuse its cookies and session from
+`fyde.http` for the listing and downloads. Since the webview's cookies only reach `fyde.http`'s
+jar when the run ends (see below), structure it as:
+
+- check the session over `fyde.http` first; if it's valid, do the whole run over plain HTTP,
+  without opening the browser;
+- otherwise log in through the browser, and on that same run download through the webview
+  (`fyde.browser:download` / `helpers.browser_save`); the next run starts from the saved
+  cookies over `fyde.http`.
+
 ## Host gotchas (learned from verified scrapers)
 
 - `fyde.http` can't read a cookie's value, and only downloads via GET.
@@ -165,5 +182,6 @@ sdk change), not into a script.
 - Submit forms by `click`ing the real submit control: bot-mitigation JS hooks the real submit
   event (`ameli`).
 - Some sites need cookies planted before login with `fyde.http.set_cookie` (`boursobank`).
-- Datadome/Akamai-style protections and client-rendered pages usually need `fyde.browser`;
-  record findings in the manifest's `antibot_*` fields and the script header.
+- Datadome/Akamai-style protections and client-rendered pages usually need `fyde.browser`
+  (for the login, then back to `fyde.http`, see above); record findings in the manifest's
+  `antibot_*` fields and the script header.

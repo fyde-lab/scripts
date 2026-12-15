@@ -53,7 +53,8 @@ than looking it up yourself.
   - **`fyde.browser`** (a real embedded WebKit webview that runs the page's JS) when the login
     or documents are rendered client-side, or sit behind a JS challenge/captcha/bot-mitigation
     script (Datadome, Cloudflare Turnstile, F5...). Some antibot walls still block it; record
-    what you find in the manifest's `antibot_name`/`antibot_status`.
+    what you find in the manifest's `antibot_name`/`antibot_status`. Keep it to the login when
+    you can, the rest over `fyde.http` with its cookies (`CLAUDE.md`'s "Plain HTTP first").
 - Create `scrapers/<name>/script.lua` with a header comment (site name/URL, what it scrapes, and
   what is/isn't confirmed) and a minimal skeleton, leaving the body to steps 4+:
 
