@@ -188,6 +188,8 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
       browser_save("a[href='" .. link.attrs.href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
         name = "Facture " .. BRAND .. " " .. label,
+        -- Sosh is Orange's brand: its bills are Orange's.
+        attributes = { issuer = helpers.string_value("Orange") },
       })
     end
   end
