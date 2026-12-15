@@ -120,7 +120,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`caf`](scrapers/caf/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Reblaze | 2026-10-11 |
 | [`cdiscount`](scrapers/cdiscount/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`cesml`](scrapers/cesml/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`cesu`](scrapers/cesu/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
+| [`cesu`](scrapers/cesu/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-12-15 |
 | [`claude`](scrapers/claude/manifest.json) | ❌ broken | ✅ | ❔ | ❌ | ❔ | ⛔ hCaptcha Enterprise (invisible), Cloudflare | 2026-12-04 |
 | [`cultura`](scrapers/cultura/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`darty`](scrapers/darty/manifest.json) | ❌ broken | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome, Akamai Bot Manager | 2026-12-04 |
