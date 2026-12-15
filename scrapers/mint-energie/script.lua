@@ -54,6 +54,11 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(absolute(BILLS_URL, link.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_mint-energie_" .. sanitize(amount and amount.text or "") .. ".pdf", {
         name = "Facture Mint Énergie " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Mint Énergie"),
+          total_amount = amount and helpers.amount(amount.text) or nil,
+        },
       })
     end
   end
