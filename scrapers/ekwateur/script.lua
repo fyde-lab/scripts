@@ -61,11 +61,14 @@ function M.run(params)
       local date = trim(cells[1].text)
       save_pdf(BASE .. trim(link.attrs.href), sanitize(date) .. "_ekwateur.pdf", {
         name = "Facture ekWateur " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value("ekWateur") },
       })
     end
   end
   save_pdf(BASE .. "/client/justificatif_de_domicile", "attestation de contrat (justificatif de domicile).pdf", {
     name = "Justificatif de domicile ekWateur",
+    attributes = { issuer = helpers.string_value("ekWateur") },
   }, nil, { refresh = true }) -- a fixed URL serving a certificate dated today: always re-fetch
   fyde.progress.step("done")
 end
