@@ -82,6 +82,11 @@ function M.run(params)
         local d, m, y = (info and info.text or ""):match("(%d%d)/(%d%d)/(%d%d%d%d)")
         save_pdf(absolute(orders_url, pdf.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_" .. sanitize(number and number.text or "") .. "_leclercdrive.pdf", {
           name = "Commande Leclerc Drive " .. (y and (d .. "/" .. m .. "/" .. y) or ""),
+          attributes = {
+            issuer = helpers.string_value("E.Leclerc Drive"),
+            -- A bon de commande is the order itself: its number is the document's own.
+            reference = number and helpers.string_value(number.text) or nil,
+          },
         })
       end
     end
