@@ -135,6 +135,7 @@ function M.run(params)
       local label = trim((order.restaurantName or "") .. " " .. date)
       save_pdf(ORIGIN .. "/order/receipt/" .. number, "deliveroo-" .. number .. ".pdf", {
         name = "Reçu Deliveroo " .. (label ~= "" and label or number),
+        attributes = { issuer = helpers.string_value("Deliveroo") },
       })
     end
   end
