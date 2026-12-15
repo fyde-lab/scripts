@@ -75,7 +75,12 @@ function M.run(params)
         number = number and trim(number.text) or ""
         save_pdf(BASE .. link.attrs.href, sanitize(date) .. "_bitiba_" .. number .. ".pdf", {
           name = "Facture Bitiba " .. date,
-          attributes = { issuer = helpers.string_value("Bitiba") },
+          -- The order's date and number: the site states no other for its invoice.
+          issued_on = helpers.iso_date(date),
+          attributes = {
+            issuer = helpers.string_value("Bitiba"),
+            reference = number ~= "" and helpers.string_value(number) or nil,
+          },
         })
       end
     end
