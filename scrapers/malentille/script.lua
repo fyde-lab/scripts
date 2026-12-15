@@ -63,6 +63,11 @@ function M.run(params)
       local number = link.text:match("%d+") or "facture"
       save_pdf(absolute(BASE, link.attrs.href), "Digital Eyewear_facture_" .. (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_n_" .. number .. ".pdf", {
         name = "Facture Malentille " .. date,
+        attributes = {
+          issuer = helpers.string_value("Malentille"),
+          -- The invoice link's own number.
+          reference = number ~= "facture" and helpers.string_value(number) or nil,
+        },
       })
     end
   end
