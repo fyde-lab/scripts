@@ -77,6 +77,12 @@ function M.run(params)
         fyde.save_document(tostring(item.date) .. "_tagandpass_" .. amount .. "EUR_" .. tostring(item.numero) .. ".pdf", pdf, {
           name = "Facture TAG " .. tostring(item.date),
           issued_on = helpers.iso_date(tostring(item.date or "")),
+          attributes = {
+            issuer = helpers.string_value("TAG"),
+            reference = helpers.string_value(item.numero),
+            -- `montant` is in cents.
+            total_amount = helpers.minor_amount(item.montant),
+          },
         })
         mark_saved(API .. item.urlPdf)
       else
