@@ -1,5 +1,6 @@
 Logs into the "compte ameli" personal space (assure.ameli.fr, Assurance Maladie) in the embedded browser and fetches the attestations de droits (one per beneficiary), the relevés mensuels and the payment statements of the last 6 months.
 
+- 2026-12-15: set every document's `issuer` (Assurance Maladie), the attestations' `holder` (the beneficiary), the relevés mensuels' `period_start`/`period_end` (their month) and the payment statements' `paid_on` (the payment's date) — scripts now set documents' attributes, which the app no longer reads off the PDF
 - 2026-12-15: relevés mensuels the Vue page fails to download are retried from the older portal page (`as_releve_mensuel_paiement_page`, one `div.boutonTelechargement` per month), unconfirmed — ported from woob's ameli module (browser.py `documents_first_summary_page`, pages.py `DocumentsFirstSummaryPage`), as a way around the Vue buttons' "TypeError: Load failed"
 - 2026-12-15: relevés mensuels are skipped when a previous run already saved their month — the scraper contract asks to skip already-saved documents, and the download URLs are per-session
 - 2026-12-15: tick the code form's `enrolerDevice` (trusted device) checkbox before submitting the one-time code, unconfirmed — ported from woob's ameli module (browser.py `handle_otp`), which gets ~6 months without an emailed code from it
