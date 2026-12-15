@@ -80,6 +80,11 @@ function M.run(params)
         .. "&codeCentreGestion=VIASANTE&docId=" .. tostring(doc.id) .. "&type=" .. url_encode(doc.type),
         date .. "_viasante_" .. tostring(doc.id) .. ".pdf", {
           name = "Viasanté " .. tostring(doc.type) .. " " .. date,
+          issued_on = helpers.iso_date(date),
+          attributes = {
+            issuer = helpers.string_value("Viasanté Mutuelle"),
+            contract_reference = helpers.string_value(number),
+          },
         }, { ["Content-Type"] = "application/json" })
     end
   end
