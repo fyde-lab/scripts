@@ -108,19 +108,13 @@ local DOCUMENTS = {
     page = BASE .. "/document/healthCertificate",
     href = "/api/proxy/selfcare/documents/certificate/health",
     filename = "mon-attestation-de-couverture.pdf",
-    fields = {
-      name = "Attestation de couverture Mercer",
-      attributes = { issuer = helpers.string_value("Mercer") },
-    },
+    name = "Attestation de couverture Mercer",
   },
   {
     page = BASE .. "/document/tpCard",
     href = "/api/proxy/selfcare/health/tp-card/file",
     filename = "CarteTiersPayant.pdf",
-    fields = {
-      name = "Carte de tiers payant Mercer",
-      attributes = { issuer = helpers.string_value("Mercer") },
-    },
+    name = "Carte de tiers payant Mercer",
   },
 }
 
@@ -264,7 +258,10 @@ function M.run(params)
 
   fyde.progress.step("downloading_documents")
   for _, doc in ipairs(DOCUMENTS) do
-    save(doc.page, doc.href, doc.filename, doc.fields)
+    save(doc.page, doc.href, doc.filename, {
+      name = doc.name,
+      attributes = { issuer = helpers.string_value("Mercer") },
+    })
   end
 
   fyde.progress.step("listing_documents")
