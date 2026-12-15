@@ -195,6 +195,7 @@ local function save_bills(cid)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
       if browser_save("a[href='" .. href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
         name = "Facture " .. BRAND .. " " .. label,
+        attributes = { issuer = helpers.string_value(BRAND) },
       }) then
         mark_saved(href)
       end
@@ -233,7 +234,11 @@ local function save_contract_documents()
     else
       local name = title .. " " .. BRAND .. (offer ~= "" and " - " .. offer or "") .. (date ~= "" and " (" .. date .. ")" or "")
       local filename = sanitize(title .. "_" .. date:gsub("/", "-") .. "_" .. BRAND:lower()) .. ".pdf"
-      if browser_save("a[data-e2e='" .. item.attrs["data-e2e"] .. "']", filename, { name = name }) then
+      if browser_save("a[data-e2e='" .. item.attrs["data-e2e"] .. "']", filename, {
+        name = name,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value(BRAND) },
+      }) then
         mark_saved(key)
       end
     end
