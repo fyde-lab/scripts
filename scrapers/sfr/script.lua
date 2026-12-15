@@ -119,6 +119,7 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "sfr_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Facture SFR" .. " " .. label,
+        attributes = { issuer = helpers.string_value("SFR") },
       })
     end
   end
