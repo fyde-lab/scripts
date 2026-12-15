@@ -75,6 +75,7 @@ function M.run(params)
         number = number and trim(number.text) or ""
         save_pdf(BASE .. link.attrs.href, sanitize(date) .. "_bitiba_" .. number .. ".pdf", {
           name = "Facture Bitiba " .. date,
+          attributes = { issuer = helpers.string_value("Bitiba") },
         })
       end
     end
