@@ -176,7 +176,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`o2`](scrapers/o2/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`opngo`](scrapers/opngo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`orange`](scrapers/orange/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house captcha | 2026-11-20 |
-| [`ovh`](scrapers/ovh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`ovh`](scrapers/ovh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`pajemploi`](scrapers/pajemploi/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
 | [`payfit`](scrapers/payfit/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-12-04 |
 | [`planeteoui`](scrapers/planeteoui/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
