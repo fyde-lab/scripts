@@ -16,7 +16,7 @@ below must be done before the next starts:
 5. Run the script; loop **run -> read report -> fix -> retry** until it logs in cleanly.
 6. Re-run the script and confirm the second run does *not* log in again.
 7. Fetch the documents.
-8. Name the uploaded documents.
+8. Name and date the uploaded documents.
 
 Stop and report to the user the moment you hit a blocker (see "Stopping" below) or the token
 budget from step 1 — whichever comes first. Don't skip ahead: a later step's write/patch -> run
@@ -181,8 +181,11 @@ Every capability the script can use is the `fyde` global table — nothing else 
   step 4).
 - `fyde.save_document(name, content, fields?)` — uploads a downloaded document. `name` only needs
   to end in `.pdf`: it's the document's original name. The optional `fields` table (used in
-  step 8) only sets a human-readable `name` to show instead; the app guesses the document's
-  type and folder from its text, so never pass a type, a category or attributes.
+  step 8) sets a human-readable `name` to show instead, the date it was issued on (`issued_on`,
+  `YYYY-MM-DD`, through `helpers.iso_date`) and its `attributes` (keyed by a default
+  attribute's name, each `{ type = ..., value = ... }`); the app reads none of them off the PDF.
+  It guesses the document's type and folder from its text, so never pass a type or a
+  category.
 - Contract every script must follow: log `ALREADY_LOGGED_IN` (`fyde.log.info`) when the
   restored session is still valid and the login is skipped, and `LOGIN_PAGE_FOUND` once the
   login form/endpoint is recognised (`tests/login_smoke.sh` greps both); a rejected
@@ -302,14 +305,22 @@ a warning, not abort the run.
 saved, with content-type/byte-size consistent with a real file, not an HTML error page saved
 under a `.pdf` name — go back through the run/fix/retry loop from step 5 if not.
 
-## 8. Name the uploaded documents
+## 8. Name and date the uploaded documents
 
-Pass `fyde.save_document`'s third `fields` argument on every call from step 7 with a `name`: a
-human-readable title (`"Facture EDF mars 2025"`), not just the sanitized filename, built from
-what the page shows (date, period, account...). Nothing else: the app guesses each document's
-type and folder from its text.
+Pass `fyde.save_document`'s third `fields` argument on every call from step 7 with:
+
+- a `name`: a human-readable title (`"Facture EDF mars 2025"`), not just the sanitized
+  filename, built from what the page shows (date, period, account...);
+- `issued_on`: the date the document was issued on, when the site states it (an invoice's
+  date, not its due, payment or order date), through `helpers.iso_date`;
+- `attributes` the site states too (an amount, a reference, a period...), keyed by a default
+  attribute's name (`../sdk/src/domains/documents/attributes/defaults.rs`) with its type.
+
+An invalid date or attribute fails the upload, so pass only what the site actually gives. The
+app guesses each document's type and folder from its text.
 Re-run once more (per step 5's mechanics) after adding this and confirm the documents saved
-under `data/documents/<name>/` carry those names in their `.json` metadata.
+under `data/documents/<name>/` carry those names, dates and attributes in their `.json`
+metadata.
 
 ## Stopping
 

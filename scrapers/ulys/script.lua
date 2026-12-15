@@ -351,7 +351,10 @@ local function save_invoice(token, account_id, invoice, title)
     return false
   end
   local date = (invoice.invoiceDate or ""):match("^(%d%d%d%d%-%d%d%-%d%d)") or "undated"
-  fyde.save_document(helpers.sanitize("Ulys_" .. date .. "_" .. tostring(invoice.id) .. ".pdf"), pdf, { name = title })
+  fyde.save_document(helpers.sanitize("Ulys_" .. date .. "_" .. tostring(invoice.id) .. ".pdf"), pdf, {
+    name = title,
+    issued_on = helpers.iso_date(invoice.invoiceDate),
+  })
   helpers.mark_saved(url)
   return true
 end
