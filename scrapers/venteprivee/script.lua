@@ -151,6 +151,7 @@ function M.run(params)
       if ok and type(bytes) == "string" and bytes:sub(1, 4) == "%PDF" then
         fyde.save_document(sanitize("Veepee_" .. order.id .. ".pdf"), bytes, {
           name = "Facture Veepee " .. order.id,
+          attributes = { issuer = helpers.string_value("Veepee") },
         })
       else
         fyde.log.warn("no invoice PDF for order " .. order.id .. ": " .. tostring(ok and "not a PDF" or bytes))
