@@ -194,7 +194,16 @@ local function save_listed_bills(year)
     local key = "edf:" .. kind .. ":" .. date .. ":" .. (amount and trim(amount.text) or "")
     if not already_saved(key) then
       local name = kind .. " EDF " .. date
-      if browser_save("li.edoc-invoice_item:nth-of-type(" .. index .. ")", name .. ".pdf", { name = name }) then
+      local fields = {
+        name = name,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("EDF"),
+          -- A bill's price is what it charges; other kinds' (a payment schedule...) isn't a total.
+          total_amount = kind:lower():find("^facture") and amount and helpers.amount(amount.text) or nil,
+        },
+      }
+      if browser_save("li.edoc-invoice_item:nth-of-type(" .. index .. ")", name .. ".pdf", fields) then
         mark_saved(key)
         saved = saved + 1
       end
