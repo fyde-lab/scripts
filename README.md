@@ -197,7 +197,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`sfrbox`](scrapers/sfrbox/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`silae`](scrapers/silae/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`sncf`](scrapers/sncf/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome | 2026-10-11 |
-| [`sosh`](scrapers/sosh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ in-house captcha | 2026-10-11 |
+| [`sosh`](scrapers/sosh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ in-house captcha | 2026-12-15 |
 | [`spartoo`](scrapers/spartoo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`stickersdiscount`](scrapers/stickersdiscount/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`tagandpass`](scrapers/tagandpass/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ❔ | 2026-10-11 |
