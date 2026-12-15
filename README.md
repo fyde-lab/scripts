@@ -154,7 +154,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`impots`](scrapers/impots/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Reblaze | 2026-11-03 |
 | [`kagi`](scrapers/kagi/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-11-19 |
 | [`lamutuellegenerale`](scrapers/lamutuellegenerale/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Imperva | 2026-10-11 |
-| [`ldlc`](scrapers/ldlc/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
+| [`ldlc`](scrapers/ldlc/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-12-15 |
 | [`leclercdrive`](scrapers/leclercdrive/manifest.json) | 🚧 wip | ✅ | ❌ | ❔ | ❔ | ⛔ DataDome | 2026-10-11 |
 | [`lucca`](scrapers/lucca/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`luko`](scrapers/luko/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ❔ | 2026-10-11 |
