@@ -26,12 +26,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": null,
-    "antibot_status": "absent"
+    "antibot_status": "absent",
+    "notes": "ported from woob (unconfirmed live): secure.materiel.net/Login/Login form as a fallback login (no reCAPTCHA support), field-validation-error and captcha-page detection there, periods posted back with their own JSON keys, div.historic-table orders (track-error ones skipped) and .historic-cell--details links, with the previous selectors as fallbacks"
   }
 }
