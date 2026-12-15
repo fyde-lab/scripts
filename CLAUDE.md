@@ -162,21 +162,28 @@ HTTP can't get through: a complex login page, or an antibot whose JS must actual
 hooks on `ameli`, Akamai, DataDome), a captcha a human must solve.
 
 Even then, keep the browser to the login phase, then reuse its cookies and session from
-`fyde.http` for the listing and downloads. Since the webview's cookies only reach `fyde.http`'s
-jar when the run ends (see below), structure it as:
+`fyde.http` for the listing and downloads:
 
 - check the session over `fyde.http` first; if it's valid, do the whole run over plain HTTP,
   without opening the browser;
-- otherwise log in through the browser, and on that same run download through the webview
-  (`fyde.browser:download` / `helpers.browser_save`); the next run starts from the saved
-  cookies over `fyde.http`.
+- otherwise log in through the browser, then call `fyde.browser:close()`: it closes the webview
+  and hands its cookies to `fyde.http`'s jar (and to the next run), so the listing and downloads
+  carry on over `fyde.http` in the same run. Every later `fyde.browser` call fails, so finish
+  with the browser first;
+- check the session over `fyde.http` right after `close()`: some antibots (DataDome, Akamai) tie
+  their cookie to the browser's fingerprint and refuse it over plain HTTP. When they do, skip
+  `close()` and download through the webview instead (`fyde.browser:download` /
+  `helpers.browser_save`, see `mercermasante`).
+
+Never rely on the user closing the browser window: the cookies go with it, and the next run
+starts logged out.
 
 ## Host gotchas (learned from verified scrapers)
 
 - `fyde.http` can't read a cookie's value, and only downloads via GET.
-- Cookies set in `fyde.browser` reach `fyde.http`'s jar only when the run ends, so `fyde.http`
-  may get 401 right after a browser login — download through the webview instead
-  (`fyde.browser:download` / `helpers.browser_save`, see `mercermasante`).
+- Cookies set in `fyde.browser` reach `fyde.http`'s jar only after `fyde.browser:close()` (or
+  when the run ends), so `fyde.http` gets 401 right after a browser login until it's called
+  (see "Plain HTTP first").
 - A single long `wait_for` issued while a click navigates dies with the old page; poll with
   short repeated waits instead (`helpers.wait_state`, or `ameli`'s `wait_across_navigation`).
 - Submit forms by `click`ing the real submit control: bot-mitigation JS hooks the real submit
