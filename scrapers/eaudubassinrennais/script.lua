@@ -151,6 +151,10 @@ function M.run(params)
           fyde.save_document(filename, download.body, {
             name = "Facture " .. bill.date,
             issued_on = helpers.iso_date(bill.date),
+            attributes = {
+              issuer = helpers.string_value("Eau du Bassin Rennais"),
+              reference = bill.ref ~= "unknown-ref" and helpers.string_value(bill.ref) or nil,
+            },
           })
           mark_saved(url)
         else
