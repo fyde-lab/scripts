@@ -61,6 +61,8 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(BASE .. link.attrs.href, (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_gaz_de_bordeaux_facture_" .. sanitize(ref and ref.text or "") .. ".pdf", {
         name = "Facture Gaz de Bordeaux " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value("Gaz de Bordeaux") },
       })
     end
   end

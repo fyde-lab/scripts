@@ -163,6 +163,11 @@ function M.run(params)
       local date = time and (time.attrs.title or ""):sub(1, 10) or ""
       save_pdf(BASE .. receipt.attrs.href, date .. "_Github_" .. (id and trim(id.text) or "receipt") .. ".pdf", {
         name = "Reçu GitHub " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("GitHub"),
+          reference = id and helpers.string_value(id.text) or nil,
+        },
       })
     end
   end
