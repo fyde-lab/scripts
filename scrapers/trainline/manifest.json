@@ -26,13 +26,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "failed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": "DataDome",
     "antibot_status": "present",
-    "notes": "API v5.1 likely replaced since; Smoke: sign-in answers HTTP 404"
+    "notes": "v5_1 API gone (404): login moved to /login-service/api/login, unconfirmed live; bookings (/my-account/api/bookings/past) and expense receipts ported from woob, unconfirmed"
   }
 }
