@@ -111,6 +111,8 @@ local function save_bills(page)
       end
       save_pdf(absolute(BASE, trim(link.attrs.href)), sanitize(date) .. "_ekwateur.pdf", {
         name = kind .. " ekWateur " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value("ekWateur") },
       })
     end
   end
@@ -131,6 +133,7 @@ local function save_other_documents()
       end
       save_pdf(absolute(page.url, trim(link.attrs.href)), sanitize(kind .. " " .. date) .. "_ekwateur.pdf", {
         name = kind .. " ekWateur " .. date,
+        attributes = { issuer = helpers.string_value("ekWateur") },
       })
     end
   end
@@ -140,7 +143,10 @@ local function save_other_documents()
       -- Only ekwateur.fr hosts are allowed: a CGV hosted elsewhere would fail the whole run.
       local host = url:match("^https?://([^/:]+)") or ""
       if host == "ekwateur.fr" or host:sub(-#".ekwateur.fr") == ".ekwateur.fr" then
-        save_pdf(url, "CGV_ekwateur.pdf", { name = "Conditions générales de vente ekWateur" })
+        save_pdf(url, "CGV_ekwateur.pdf", {
+          name = "Conditions générales de vente ekWateur",
+          attributes = { issuer = helpers.string_value("ekWateur") },
+        })
       else
         fyde.log.warn("skipping the CGV hosted outside ekwateur.fr: " .. url)
       end
@@ -167,6 +173,7 @@ function M.run(params)
   end
   save_pdf(BASE .. "/client/justificatif_de_domicile", "attestation de contrat (justificatif de domicile).pdf", {
     name = "Justificatif de domicile ekWateur",
+    attributes = { issuer = helpers.string_value("ekWateur") },
   }, nil, { refresh = true }) -- a fixed URL serving a certificate dated today: always re-fetch
   fyde.progress.step("done")
 end
