@@ -1,4 +1,8 @@
 Downloads every line's monthly bills from Free Mobile's customer area (mobile.free.fr), with the SMS code.
 
+- 2026-12-15: list bills from the v2 JSON API `/account/v2/api/SI/invoice` (`invoices` + multi-line `summaries`, PDF at `/account/v2/api/SI/invoice/<id>`, only `fileState` "done"), the HTML lists kept as fallback, and accept a session the API answers as already logged in — ported from woob's freemobile module (browser.py `invoices_page`/`pdfpage`, pages.py `InvoicesPage`), unconfirmed
+- 2026-12-15: ask the SMS code only when `/account/v2/api/auth/session` has a `user.otpId`, and post it with that `otpId` and `isTrusted=true`; INVALID_OTP asks again, other codes fail — ported from woob's freemobile module (browser.py `init_login`/`handle_otp`: a trusted device gets no OTP), unconfirmed
+- 2026-12-15: report ACCOUNT_BLOCKED as a temporary lock (with the login page's RSC `errorMessage`) instead of INVALID_CREDENTIALS, and fail on an `?error=` even in a 200 answer — ported from woob's freemobile module (browser.py `init_login`, pages.py `LoginRSCPage`), unconfirmed
+- 2026-12-15: post credentials to the callback URL given by `/account/v2/api/auth/providers` (the hard-coded one as fallback) — ported from woob's freemobile module (browser.py `get_auth_provider`), unconfirmed
 - 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered
 - 2026-12-04: read the credentials callback's `?error=`: INTERNAL_ERROR and LEGACY_LOGIN_ERROR fail as script errors, the code is logged for the others — every refused login answers 401, so site errors were reported as INVALID_CREDENTIALS

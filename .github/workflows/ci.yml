@@ -59,6 +59,11 @@ jobs:
       # fyde-sdk's build.rs shells out to `buf export` to pull the published
       # buf.build/fyde-lab/api module - shell.nix itself doesn't provide `buf`.
       - uses: bufbuild/buf-setup-action@v1
+        with:
+          # Without a token the action resolves buf's download URL through
+          # the GitHub API unauthenticated, sharing the runner IP's anonymous
+          # rate limit - which other runners regularly exhaust.
+          github_token: ${{ github.token }}
 
       - uses: cachix/install-nix-action@v30
         with:
@@ -109,6 +114,11 @@ jobs:
       # fyde-sdk's build.rs shells out to `buf export` to pull the published
       # buf.build/fyde-lab/api module - shell.nix itself doesn't provide `buf`.
       - uses: bufbuild/buf-setup-action@v1
+        with:
+          # Without a token the action resolves buf's download URL through
+          # the GitHub API unauthenticated, sharing the runner IP's anonymous
+          # rate limit - which other runners regularly exhaust.
+          github_token: ${{ github.token }}
 
       - uses: cachix/install-nix-action@v30
         with:
@@ -141,6 +151,11 @@ jobs:
       # fyde-sdk's build.rs shells out to `buf export` to pull the published
       # buf.build/fyde-lab/api module - shell.nix itself doesn't provide `buf`.
       - uses: bufbuild/buf-setup-action@v1
+        with:
+          # Without a token the action resolves buf's download URL through
+          # the GitHub API unauthenticated, sharing the runner IP's anonymous
+          # rate limit - which other runners regularly exhaust.
+          github_token: ${{ github.token }}
 
       - uses: cachix/install-nix-action@v30
         with:
