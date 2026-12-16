@@ -28,6 +28,17 @@
 --      "Télécharger" link, which `window.open`s a `blob:` PDF that the webview turns into a
 --      native download - see `parse_invoices`/`save_invoice`. One very old invoice (2021) comes
 --      back as a 2-byte body and is skipped with a warning.
+--
+-- **Ported from woob's bouygues module (browser.py/pages.py), unconfirmed by a live run**, all
+-- guarded so the confirmed path above runs unchanged when they don't apply:
+--   - the CAS login form may also ask for the account holder's last name (`input[name=lastname]`
+--     in `#fm1`), filled from the optional `lastname` parameter;
+--   - CAS's error text may be in `#errorMessageContainer`, read alongside `p.help.is-error`;
+--   - a rejected code's page carries `hasOtpExpired: true` / `remainingOtpAttempts: N` in its
+--     inline JS: an expired code or no attempt left fails with MFA_FAILED instead of asking again;
+--   - the maintenance page ("Notre site est indisponible" title) fails with that message.
+-- Not from woob: invoices a previous run saved are skipped (scraper contract), keyed by their
+-- row's date/type/line/amount since the page has no invoice id.
 
 local M = {}
 
@@ -60,6 +71,8 @@ local sanitize = helpers.sanitize
 local ask_code = helpers.ask_code
 local sleep = helpers.sleep
 local page_html = helpers.page_html
+local already_saved = helpers.already_saved
+local mark_saved = helpers.mark_saved
 
 
 -- Polls the current page every POLL_MS until `check(html)` returns something truthy, and
@@ -95,7 +108,15 @@ local function open_bills()
     elseif has(html, LOGIN_IFRAME) then
       return "logged_out"
     end
+    -- woob's `MaintenancePage`.
+    local title = fyde.html.select(html, "title")[1]
+    if title and title.text:find("Notre site est indisponible", 1, true) then
+      return "maintenance"
+    end
   end, PAGE_TIMEOUT_MS)
+  if state == "maintenance" then
+    error("Bouygues Telecom's site is down for maintenance (\"Notre site est indisponible\")")
+  end
   if not state then
     error("timed out waiting for " .. BILLS_URL .. " to show either the invoices or the login iframe")
   end
@@ -218,9 +239,21 @@ local function confirm_with_code(html)
     if not fyde.html.select(html, "#codeOtp")[1] then
       return html
     end
+    -- woob's `LoginPage.get_otp_config`: the page's inline JS tells an expired code and the
+    -- attempts left.
+    if html:find("hasOtpExpired:%s*true") then
+      fail(MFA_FAILED, "confirmation code expired")
+    end
+    local remaining = tonumber(html:match("remainingOtpAttempts:%s*(%d+)") or "")
+    if remaining == 0 then
+      fail(MFA_FAILED, "no confirmation code attempt left")
+    end
     local reason = error_messages(html, ".is-error, [role=alert]")
     if reason == "" then
       reason = "code rejected"
+    end
+    if remaining then
+      reason = reason .. ", " .. remaining .. " attempt(s) left"
     end
     fyde.log.warn("confirmation code rejected: " .. reason)
     question = "Code rejected (" .. reason .. "), enter it again:"
@@ -244,15 +277,28 @@ local function login(params, html)
   fyde.log.info("LOGIN_PAGE_FOUND")
   fyde.browser:fill(CAS_FORM .. ' input[name="username"]', params.username)
   fyde.browser:fill(CAS_FORM .. ' input[name="password"]', params.password)
+  -- woob's `LoginPage.login`: some accounts' CAS form also asks for the holder's last name.
+  -- Without the parameter, the login goes on as before and a refusal says what's missing.
+  local lastname = trim(params.lastname or "")
+  local wants_lastname = has(page_html(), CAS_FORM .. ' input[name="lastname"]')
+  if wants_lastname and lastname ~= "" then
+    fyde.browser:fill(CAS_FORM .. ' input[name="lastname"]', lastname)
+  elseif wants_lastname then
+    fyde.log.warn("the login form has a last name field, but the \"Nom de famille\" parameter is empty")
+  end
 
   local after = cas_click(CAS_FORM .. ' button[name="submit"]')
   if after:find('id="fm1"', 1, true) then
     -- Confirmed with a deliberately wrong login: the CAS form re-renders with
     -- "Votre identifiant ou votre mot de passe est incorrect" in `p.help.is-error`. Any other
     -- (or no) message isn't treated as a credentials rejection.
-    local message = error_messages(after, "p.help.is-error")
+    local message = error_messages(after, "p.help.is-error, #errorMessageContainer")
     if contains_any(message, BAD_CREDENTIALS) then
       fail(INVALID_CREDENTIALS, message)
+    end
+    if wants_lastname and lastname == "" then
+      -- woob raises BrowserIncorrectPassword ("Veuillez renseigner votre nom de famille").
+      fail(INVALID_CREDENTIALS, "Bouygues Telecom asks for the account holder's last name (\"Nom de famille\" parameter)")
     end
     error(
       "still on the login form after submitting credentials: "
@@ -349,7 +395,17 @@ local function parse_invoices(html)
   return invoices
 end
 
+-- The invoices page shows no invoice id: a row is keyed by what it shows.
+local function invoice_key(invoice)
+  return BILLS_URL .. "#" .. table.concat({ invoice.date or "", invoice.kind, invoice.line, invoice.amount or "" }, "|")
+end
+
 local function save_invoice(invoice)
+  local key = invoice_key(invoice)
+  if already_saved(key) then
+    fyde.log.debug("skipping the " .. tostring(invoice.date) .. " invoice: already saved by a previous run")
+    return true, true
+  end
   local ok, body = pcall(function()
     return fyde.browser:download(invoice.selector, 60000)
   end)
@@ -375,7 +431,9 @@ local function save_invoice(invoice)
   local slug = line ~= "" and line or title:gsub("%s+", "-")
   fyde.save_document(sanitize((invoice.date or "facture") .. "_bouyguestelecom_" .. slug) .. ".pdf", body, {
     name = name,
+    issued_on = helpers.iso_date(invoice.date),
   })
+  mark_saved(key)
   return true
 end
 
@@ -395,18 +453,21 @@ function M.run(params)
   end
 
   fyde.progress.step("downloading_documents")
-  local saved = 0
+  local saved, skipped = 0, 0
   for i, invoice in ipairs(invoices) do
     fyde.progress.update(i, #invoices)
-    if save_invoice(invoice) then
+    local ok, already = save_invoice(invoice)
+    if already then
+      skipped = skipped + 1
+    elseif ok then
       saved = saved + 1
-    elseif i == 3 and saved == 0 then
+    elseif i == 3 and saved + skipped == 0 then
       -- Each failed download waits out its full timeout; don't do that for every invoice.
       error("the first 3 invoices all failed to download, giving up")
     end
   end
-  fyde.log.info("saved " .. saved .. "/" .. #invoices .. " invoices")
-  if saved == 0 then
+  fyde.log.info("saved " .. saved .. "/" .. #invoices .. " invoices (" .. skipped .. " already saved)")
+  if saved + skipped == 0 then
     error("none of the " .. #invoices .. " invoices could be downloaded")
   end
 end

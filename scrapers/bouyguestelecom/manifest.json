@@ -20,17 +20,23 @@
       "type": "string",
       "required": true,
       "secret": true
+    },
+    "lastname": {
+      "label": "Nom de famille du titulaire (si demandé)",
+      "placeholder": "Dupont",
+      "type": "string",
+      "required": false
     }
   },
   "status": {
     "state": "verified",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
     "documents_fetched": "passed",
     "antibot_name": "Akamai Bot Manager",
     "antibot_status": "present",
-    "notes": "Mobile and Bbox invoices; SMS confirmation code on login, session reused on the next run; one old (2021) invoice isn't a PDF and is skipped"
+    "notes": "Mobile and Bbox invoices; SMS confirmation code on login, session reused on the next run; one old (2021) invoice isn't a PDF and is skipped. Unconfirmed, ported from woob's bouygues module: optional lastname parameter filled when the CAS form has a lastname field, #errorMessageContainer read as a login error, an expired code / no attempt left (hasOtpExpired / remainingOtpAttempts in the page JS) fails as MFA_FAILED, maintenance page detected. Invoices saved by a previous run are now skipped (keyed by row date/type/line/amount)"
   }
 }

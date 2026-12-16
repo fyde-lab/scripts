@@ -1,3 +1,5 @@
 Scraper for the "Cesu" personal space (www.cesu.urssaf.fr), the Urssaf service for declaring and paying a household employee (particulier employeur) under the "Chèque Emploi Service Universel" scheme.
 
+- 2026-12-15: after the pages, try the `cesuwebdec` JSON API over fyde.http for payslips older than the "Mes déclarations" list (5 years, 24 per page), every year's attestation fiscale and the last year's avis de prélèvement, skipped when it doesn't answer, unconfirmed — ported from woob's cesu module (browser.py `iter_documents`/`_search_registrations`/`_search_direct_debits`, pages.py `RegistrationPage`/`TaxCertificatesPage`/`DirectDebitsHeaderPage`), which reads all of them from that API
+- 2026-12-15: give every saved bulletin/attestation a human-readable name and skip the ones a previous run saved — the scraper contract asks for both, and the calls passed an empty table
 - 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered
