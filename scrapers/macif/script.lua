@@ -101,6 +101,7 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "macif_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Document MACIF" .. " " .. label,
+        attributes = { issuer = helpers.string_value("MACIF") },
       })
     end
   end

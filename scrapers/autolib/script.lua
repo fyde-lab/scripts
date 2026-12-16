@@ -60,6 +60,11 @@ function M.run(params)
       fyde.progress.update(i, #rows)
       save_pdf(absolute(BASE, link.attrs.href), sanitize(date) .. "_" .. id .. "_autolib.pdf", {
         name = "Facture Autolib " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Autolib'"),
+          reference = helpers.string_value(id),
+        },
       })
     end
   end

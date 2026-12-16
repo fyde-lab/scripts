@@ -81,6 +81,11 @@ function M.run(params)
       local date = tostring(body.invoiceDate or ""):sub(1, 10)
       save_pdf(invoice.attachment.url, date .. "_eTickets_" .. tostring((tonumber(body.totalAmountTTCCent) or 0) / 100) .. "EUR_" .. tostring(body.reference) .. ".pdf", {
         name = tostring(body.label or "Facture e-Ticket"),
+        issued_on = type(body.invoiceDate) == "string" and helpers.iso_date(body.invoiceDate) or nil,
+        attributes = {
+          reference = helpers.string_value(body.reference),
+          total_amount = helpers.minor_amount(body.totalAmountTTCCent),
+        },
       })
     end
   end

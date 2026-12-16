@@ -14,6 +14,15 @@
 --   `__NEXT_DATA__` state, each receipt at `/order/receipt/<order id>`.
 -- Bad credentials -> 401 is confirmed against the live site; the successful login, SMS step,
 -- order list and receipt format are not verified against a real account (see README.md).
+--
+-- Compared with woob's deliveroo module (2026-12-15, unconfirmed): woob downloads receipts from
+-- `/fr/order/receipt/<order id>` (pages.py), tried here when `/order/receipt/<order id>` (the
+-- konnector's path) gives no PDF. Not ported: woob's paginated order list
+-- (`consumer-ow-api.deliveroo.com/orderapp/v1/users/<id>/orders?limit=25&offset=`), which needs
+-- the `consumer_auth_token` cookie's value as a Bearer token (`fyde.http` can't read cookie
+-- values), so only the orders `/fr/orders` renders are fetched; and its note that an order paid
+-- with several payment methods gets a ZIP of PDFs instead, which `save_pdf` skips (logged with
+-- its content type) since only PDFs can be saved.
 
 local M = {}
 
@@ -119,6 +128,24 @@ end
 
 local DELIVERED = { DELIVERED = true, PICKED_UP_BY_CUSTOMER = true }
 
+-- The konnector's receipt path first, then woob's (`/fr/`-prefixed, pages.py): neither is
+-- confirmed on the current site. One saved by a previous run (under either) isn't fetched again.
+local RECEIPT_PATHS = { "/order/receipt/", "/fr/order/receipt/" }
+
+local function save_receipt(number, fields)
+  for _, path in ipairs(RECEIPT_PATHS) do
+    if helpers.already_saved(ORIGIN .. path .. number) then
+      return true
+    end
+  end
+  for _, path in ipairs(RECEIPT_PATHS) do
+    if save_pdf(ORIGIN .. path .. number, "deliveroo-" .. number .. ".pdf", fields) then
+      return true
+    end
+  end
+  return false
+end
+
 function M.run(params)
   fyde.progress.step("checking_session")
   if is_logged_in() then
@@ -133,7 +160,7 @@ function M.run(params)
       local number = tostring(order.id)
       local date = (order.legacySubmittedDate or ""):sub(1, 10)
       local label = trim((order.restaurantName or "") .. " " .. date)
-      save_pdf(ORIGIN .. "/order/receipt/" .. number, "deliveroo-" .. number .. ".pdf", {
+      save_receipt(number, {
         name = "Reçu Deliveroo " .. (label ~= "" and label or number),
         -- The order's date and id: the site states no other for its receipt.
         issued_on = helpers.iso_date(date),
