@@ -1,4 +1,7 @@
 Scraper for Materiel.net (materiel.net), the computer-hardware retailer: downloads the invoices of completed orders.
 
 - 2026-12-15: set the invoices' `issued_on` (the order's date), `issuer` (Materiel.net) and `reference` (the order reference) — scripts now set documents' attributes, which the app no longer reads off the PDF; the order's date and number stand in for the invoice's, which the site doesn't give
+- 2026-12-15: orders taken from `div.historic-table` (falling back to `div.historic`), skipping `track-error` ones, detail link from `.historic-cell--details a` (falling back to `a.collapsed`), URLs resolved whether relative or absolute — ported from woob's materielnet module (pages.py `DocumentsPage`)
+- 2026-12-15: each period is posted back to `PartialCompletedOrdersHeader` with its own JSON keys instead of hard-coded `Duration`/`Value` — ported from woob's materielnet module (browser.py `iter_documents`, `documents.go(data=period)`)
+- 2026-12-15: the `secure.materiel.net/Login/Login` form is tried when `/form/login` has no token or `/form/submit_login` yields no orders, reporting its `span.field-validation-error` as INVALID_CREDENTIALS and its `/pm/client/captcha.html` page as a captcha (a reCAPTCHA on it isn't answered) — ported from woob's materielnet module (browser.py `do_login`, pages.py `LoginPage`/`CaptchaPage`)
 - 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered

@@ -69,6 +69,8 @@
 
 local M = {}
 
+local string_value = fyde.helpers.string_value
+
 -- Login error contract shared with every scraper (see
 -- README.md): a rejected username/password fails with exactly INVALID_CREDENTIALS, a rejected
 -- or unanswered one-time code with exactly MFA_FAILED.
@@ -287,6 +289,7 @@ local function fetch_documents(jwt)
       local filename = document.slug .. ".pdf"
       fyde.save_document(filename, resp.body, {
         name = document.name,
+        attributes = { issuer = string_value("CAF") },
       })
       fyde.log.info(string.format("saved %s (%d bytes)", filename, #resp.body))
     end

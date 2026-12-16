@@ -93,8 +93,14 @@ function M.run(params)
     local id = statement.id
     if id then
       local month = string.format("%04d-%02d", tonumber(statement.year) or 0, tonumber(statement.month) or 0)
+      local period_start, period_end = helpers.month_period(statement.year, statement.month)
       save_pdf(API .. "/api/statements/" .. id, "N26_releve_" .. month .. ".pdf", {
         name = "Relevé N26 " .. month,
+        attributes = {
+          issuer = helpers.string_value("N26"),
+          period_start = period_start,
+          period_end = period_end,
+        },
       }, { Authorization = "Bearer " .. token, Accept = "application/pdf" })
     end
   end

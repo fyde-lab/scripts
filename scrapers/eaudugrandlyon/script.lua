@@ -56,6 +56,12 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(BASE .. "/" .. link.attrs.href:gsub("^/", ""), (y and (y .. "-" .. m .. "-" .. d) or sanitize(date)) .. "_eaudugrandlyon_" .. string.format("%.2f", amount) .. "EUR_" .. ref .. ".pdf", {
         name = "Facture Eau du Grand Lyon " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Eau du Grand Lyon"),
+          reference = helpers.string_value(ref),
+          total_amount = helpers.amount(amount),
+        },
       })
     end
   end
