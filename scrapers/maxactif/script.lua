@@ -312,7 +312,11 @@ function M.run(params)
     fyde.progress.update(i - 1, #invoices)
     local url = BASE .. "/pdf/public/invoice/download?invoiceId=" .. url_encode(invoice.id)
     local filename = "maxactif_facture_" .. (invoice.billingDate or invoice.id) .. ".pdf"
-    local ok, err = pcall(save_pdf, url, filename, { name = "Facture MAX ACTIF " .. month_label(invoice.billingDate) })
+    local ok, err = pcall(save_pdf, url, filename, {
+      name = "Facture MAX ACTIF " .. month_label(invoice.billingDate),
+      issued_on = type(invoice.billingDate) == "string" and helpers.iso_date(invoice.billingDate) or nil,
+      attributes = { issuer = helpers.string_value("SNCF Voyageurs") },
+    })
     if not ok then
       fyde.log.warn("invoice " .. tostring(invoice.id) .. ": " .. tostring(err))
     end

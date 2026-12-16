@@ -82,6 +82,11 @@ function M.run(params)
         local ref, date = trim(cells[1].text), trim(cells[2].text)
         browser_save("a[href='" .. link.attrs.href .. "']", sanitize(date) .. "_" .. ref .. ".pdf", {
           name = "Facture Bip&Go " .. date,
+          issued_on = helpers.iso_date(date),
+          attributes = {
+            issuer = helpers.string_value("Bip&Go"),
+            reference = helpers.string_value(ref),
+          },
         })
       end
     end

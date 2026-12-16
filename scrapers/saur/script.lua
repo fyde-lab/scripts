@@ -92,6 +92,12 @@ function M.run(params)
         local date = tostring(invoice.settlementDate or invoice.dueDate or ""):sub(1, 10)
         fyde.save_document(date .. "_saur_" .. string.format("%.2f", tonumber(invoice.amountIncludingTaxes) or 0) .. "Eur_" .. tostring(invoice.reference) .. ".pdf", pdf, {
           name = "Facture SAUR " .. date,
+          attributes = {
+            issuer = helpers.string_value("SAUR"),
+            reference = helpers.string_value(invoice.reference),
+            total_amount = helpers.amount(invoice.amountIncludingTaxes),
+            due_on = type(invoice.dueDate) == "string" and helpers.date_value(invoice.dueDate:sub(1, 10)) or nil,
+          },
         })
         mark_saved(API .. path)
       end

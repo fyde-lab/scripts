@@ -70,6 +70,7 @@ function M.run(params)
       local selector = control.attrs.href and ("a[href='" .. control.attrs.href .. "']") or ("#" .. control.attrs.id)
       browser_save(selector, "PRIXTEL_facture_" .. count .. ".pdf", {
         name = "Facture Prixtel",
+        attributes = { issuer = helpers.string_value("Prixtel") },
       })
     end
   end
