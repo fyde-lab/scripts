@@ -74,6 +74,7 @@ function M.run(params)
         local amount = cells[5] and trim(cells[5].text):match("^[^\n]*") or ""
         browser_save("a[href='" .. link.attrs.href .. "']", sanitize(date) .. "_MGEN_" .. sanitize(amount) .. ".pdf", {
           name = "Remboursement MGEN " .. date,
+          attributes = { issuer = helpers.string_value("MGEN") },
         })
       end
     end
