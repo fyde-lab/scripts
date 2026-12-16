@@ -59,9 +59,19 @@ local function month_label(iso)
   return MONTHS[tonumber(iso:sub(6, 7))] .. " " .. iso:sub(1, 4)
 end
 
+-- `period_start`/`period_end` attributes for `YYYY-MM-DD` dates (either may be nil).
+local function period(from, to)
+  return helpers.date_value(from), helpers.date_value(to)
+end
+
+-- `employment_contract_type`'s options (a select attribute), in the SDK's documented order.
+local CONTRACT_TYPES = { "permanent", "fixed_term", "temp_work", "apprenticeship", "internship" }
+local CONTRACT_TYPE_OF = { CDI = "permanent", CDD = "fixed_term" }
+
 local function payslip_documents(row)
   local label = row["Période"].text
   local month, year = label:match("^(%d%d)/(%d%d%d%d)$")
+  local period_start, period_end = helpers.month_period(year, month)
   if month then
     label = MONTHS[tonumber(month)] .. " " .. year
   end
@@ -69,6 +79,12 @@ local function payslip_documents(row)
     {
       href = row["Fichier"].href,
       name = "Bulletin de paie " .. ISSUER .. " " .. label,
+      attributes = {
+        issuer = helpers.string_value(ISSUER),
+        employer = helpers.string_value(ISSUER),
+        period_start = period_start,
+        period_end = period_end,
+      },
     },
   }
 end
@@ -83,22 +99,43 @@ local function contract_documents(row)
   local of_dates = ISSUER .. (dates and (" du " .. dates) or "")
   local contract = title .. " " .. of_dates
   local of_contract = " - contrat " .. of_dates
+  local period_start, period_end = period(date_range(row["Dates"].text))
+  local kind = CONTRACT_TYPE_OF[renewed or nature]
+  local contract_attributes = {
+    issuer = helpers.string_value(ISSUER),
+    employer = helpers.string_value(ISSUER),
+    period_start = period_start,
+    period_end = period_end,
+    employment_contract_type = kind and { type = "select", value = { selected = kind, options = CONTRACT_TYPES } },
+  }
   return {
     {
       href = row["D.U.E"].href,
       name = "Déclaration préalable à l'embauche (URSSAF)" .. of_contract,
+      attributes = {
+        issuer = helpers.string_value("URSSAF"),
+        employer = helpers.string_value(ISSUER),
+      },
     },
     {
       href = row["Contrat à signer"].href,
       name = contract .. " (à signer)",
+      attributes = contract_attributes,
     },
     {
       href = row["Contrat"].href,
       name = contract .. " (signé)",
+      attributes = contract_attributes,
     },
     {
       href = row["Pôle emploi"].href,
       name = "Attestation employeur Pôle emploi" .. of_contract,
+      attributes = {
+        issuer = helpers.string_value(ISSUER),
+        employer = helpers.string_value(ISSUER),
+        period_start = period_start,
+        period_end = period_end,
+      },
     },
   }
 end
@@ -115,17 +152,33 @@ local function bill_documents(row)
   elseif row["Période"].text ~= "" then
     table.insert(parts, "du " .. row["Période"].text)
   end
+  local period_start, period_end = period(from, to)
   return {
-    { href = row["Facture"].href, name = table.concat(parts, " - ") },
+    {
+      href = row["Facture"].href,
+      name = table.concat(parts, " - "),
+      attributes = {
+        issuer = helpers.string_value(ISSUER),
+        period_start = period_start,
+        period_end = period_end,
+      },
+    },
   }
 end
 
 local function personal_documents(row)
   local title = row["Intitulé"].text
+  -- Some titles carry the period they cover ("... du 01/04/2021 au 30/04/2023").
+  local period_start, period_end = period(date_range(title))
   return {
     {
       href = row["Fichier"].href,
       name = (title ~= "" and title or "Document") .. " - " .. ISSUER,
+      attributes = {
+        issuer = helpers.string_value(ISSUER),
+        period_start = period_start,
+        period_end = period_end,
+      },
     },
   }
 end
@@ -327,6 +380,7 @@ function M.run(params)
         if download.status == 200 and not download.content_type:find("html", 1, true) then
           fyde.save_document(unique_filename(doc.name), download.body, {
             name = doc.name,
+            attributes = doc.attributes,
           })
           mark_saved(url)
         else

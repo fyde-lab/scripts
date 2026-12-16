@@ -27,13 +27,13 @@
   },
   "status": {
     "state": "verified",
-    "last_updated": "2026-11-20",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
     "documents_fetched": "passed",
     "antibot_name": "in-house captcha",
     "antibot_status": "present",
-    "notes": "Verified on a Sosh account: login, session reuse and the contract documents (/contrat/mes-documents: correspondance contrat, mandat SEPA), downloaded through page-built data:application/pdf links (needs fyde-sdk d7e0b2f or later). Bills and insurances unverified (none on the tested account). A fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window"
+    "notes": "Verified on a Sosh account: login, session reuse and the contract documents (/contrat/mes-documents: correspondance contrat, mandat SEPA), downloaded through page-built data:application/pdf links (needs fyde-sdk d7e0b2f or later). Bills and insurances unverified (none on the tested account). A fresh session may first get Orange's visual anti-robot check, which waits for a human to solve it in a --visible window. Unconfirmed, ported from woob's orange module: one login-page reload when the captcha shows, before waiting for a human (woob's cookie-carrying retry), and, after the verified path, bills through the JSON APIs (portfoliomanager contracts, facture/v2.0 billsAndPaymentInfos, facture/v1.0/pdf with X-Orange-Caller-Id: ECQ) for contracts whose bill page listed no PDF, which needs fyde.http to hold a reused session's cookies"
   }
 }

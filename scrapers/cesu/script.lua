@@ -106,8 +106,18 @@
 -- browser/driver.rs`'s `download_started_handler`/`download_completed_handler`) clicks the same
 -- selector but waits for, and returns the bytes of, that native download instead - this is what
 -- `M.run` below uses to actually save each bulletin/attestation it finds.
+--
+-- **Ported from woob's `cesu` module on 2026-12-15, UNCONFIRMED:** after the pages above, the
+-- run also tries the `cesuwebdec` JSON API woob uses, over `fyde.http`, for what those pages
+-- don't show: payslips older than the "Mes déclarations" list (5 years, paginated), every
+-- year's attestation fiscale, and the avis de prélèvement (direct debit notices) of the last
+-- year. It only works when `fyde.http` holds a live session (a run that reused the previous
+-- one), and never fails the run - see `fetch_api_extras`. Not ported: woob's login, a JSON POST
+-- to `cesuwebdec/authentication` the OAuth login above has replaced.
 
 local M = {}
+
+local helpers = fyde.helpers
 
 -- Login error contract shared with every scraper (see
 -- README.md): a rejected username/password fails with exactly INVALID_CREDENTIALS, a rejected
@@ -295,16 +305,249 @@ end
 -- actually retrieves the file). A failed download for one id is logged and skipped rather than
 -- aborting the whole run - a pattern already used by every other scraper's own per-document loop
 -- (see `../impots/script.lua`/`../didaxis/script.lua`).
-local function download_and_save(ids, slug, label, fields)
+--
+-- A document a previous run saved is skipped, keyed by its button's id (`saved_key`); the woob
+-- API extras below (`fetch_api_extras`) mark the payslips they save under the same key.
+local function saved_key(id)
+  return "cesu:affichagePdf:" .. id
+end
+
+local function download_and_save(ids, slug, label, name)
   for _, id in ipairs(ids) do
-    local ok, result = pcall(function()
-      return fyde.browser:download("#affichagePdf_" .. id, DOWNLOAD_TIMEOUT_MS)
-    end)
-    if ok then
-      fyde.save_document("cesu/" .. slug .. "_" .. id .. ".pdf", result, fields)
-      fyde.log.info(string.format("saved %s %s (%d bytes)", label, id, #result))
+    if helpers.already_saved(saved_key(id)) then
+      fyde.log.debug(string.format("skipping %s %s: already saved by a previous run", label, id))
     else
-      fyde.log.warn(string.format("failed to download %s %s: %s", label, id, tostring(result)))
+      local ok, result = pcall(function()
+        return fyde.browser:download("#affichagePdf_" .. id, DOWNLOAD_TIMEOUT_MS)
+      end)
+      if ok then
+        fyde.save_document("cesu/" .. slug .. "_" .. id .. ".pdf", result, { name = name .. " (" .. id .. ")" })
+        if type(result) == "string" and result:sub(1, 4) == "%PDF" then
+          helpers.mark_saved(saved_key(id))
+        end
+        fyde.log.info(string.format("saved %s %s (%d bytes)", label, id, #result))
+      else
+        fyde.log.warn(string.format("failed to download %s %s: %s", label, id, tostring(result)))
+      end
+    end
+  end
+end
+
+-- **Ported from woob's `cesu` module on 2026-12-15, UNCONFIRMED (never run against the live
+-- site).** woob reads everything from the `cesuwebdec` JSON API the SPA itself calls (this
+-- script's login ends with the SPA calling `cesuwebdec/authenticationPanorama`, see the header
+-- comment), with the session cookies, and downloads each PDF by URL (woob's browser.py/pages.py):
+--   - `status` -> `objet.numero`, the employer number every other path takes;
+--   - `employeurs/<n>/salaries` -> `listeObjets[].noIntSala` (+ `prenom`/`nom`), the employees;
+--   - `employeurs/<n>/declarationsby?numInterneSalarie=&dtDebutRecherche=&dtFinRecherche=
+--     &numStart=&nbAffiche=24&numeroOrdre=` -> every declaration of the last 5 years, 24 at a
+--     time (`referenceDocumentaire`, `isTelechargeable`, `periode`), whose payslip is
+--     `editions/bulletinSalairePE?refDoc=<ref>` - the "Mes déclarations" page only shows the
+--     latest ones;
+--   - `employeurs/<n>/attestationsfiscales` -> every year's tax certificate (`periode`),
+--     `editions/attestation_fiscale_annee?periode=<year>`;
+--   - `employeurs/<n>/entetePrelevements?dtDebut=&dtFin=&numeroOrdre=&nature=` -> the last
+--     year's direct debits (`reference`, `datePrelevement`, `typeOrigine`), whose notice is
+--     `editions/avisPrelevement?reference=&periode=<YYYYMM>&type=` - not fetched otherwise.
+-- This script can only reach that API through `fyde.http`, which holds the webview's cookies
+-- only from the end of the previous run (see CLAUDE.md's host gotchas): so it can only work on a
+-- run that reused a still-valid session, and is skipped (logged, never failing the run) when
+-- `status` doesn't answer with an employer number. The sandbox has no clock: the search dates
+-- come from `dernierJourOuvreMois` (the current month's last working day, also from woob's list
+-- of endpoints), and the date-bounded searches are skipped when it gives no date.
+local API = "https://www.cesu.urssaf.fr/cesuwebdec/"
+-- woob sets these on every API call (browser.py `do_login`).
+local API_HEADERS = { ["Accept"] = "*/*", ["X-Requested-With"] = "XMLHttpRequest" }
+local API_PAGE_SIZE = 24
+local API_MAX_PAGES = 25
+
+-- GETs `path` under API and returns its decoded JSON object and raw body, or nil (logged).
+local function api_json(path)
+  local label = "woob API " .. path:gsub("%?.*$", "")
+  local ok, resp = pcall(fyde.http.get, API .. path, API_HEADERS)
+  if not ok then
+    fyde.log.info(label .. ": request failed: " .. tostring(resp))
+    return nil
+  end
+  if resp.status ~= 200 then
+    fyde.log.info(label .. ": status " .. tostring(resp.status))
+    return nil
+  end
+  local doc = helpers.json_or_nil(resp.body)
+  if type(doc) ~= "table" then
+    fyde.log.info(label .. ": not a JSON object")
+    return nil
+  end
+  return doc, resp.body
+end
+
+local function api_list(doc)
+  return type(doc) == "table" and type(doc.listeObjets) == "table" and doc.listeObjets or {}
+end
+
+local function days_in_month(year, month)
+  local days = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+  if month == 2 and (year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0)) then
+    return 29
+  end
+  return days[month]
+end
+
+-- The current year and month, from the first date in `dernierJourOuvreMois`'s answer.
+local function current_month(employer)
+  local _, body = api_json("employeurs/" .. employer .. "/dernierJourOuvreMois")
+  body = body or ""
+  local y, m = body:match("(20%d%d)%-(%d%d)%-%d%d")
+  if not y then
+    m, y = body:match("%d%d/(%d%d)/(20%d%d)")
+  end
+  if not y then
+    y, m = body:match("(20%d%d)(%d%d)%d%d")
+  end
+  if not y or tonumber(m) < 1 or tonumber(m) > 12 then
+    return nil
+  end
+  return tonumber(y), tonumber(m)
+end
+
+local function save_api_pdf(url, filename, name)
+  local ok, saved = pcall(helpers.save_pdf, url, filename, { name = name })
+  if not ok then
+    fyde.log.warn("woob API: could not download " .. filename .. ": " .. tostring(saved))
+    return false
+  end
+  return saved
+end
+
+-- `browser_payslip_ids`: the "Mes déclarations" page's `affichagePdf_<id>` ids. If they aren't
+-- the API's `referenceDocumentaire`s (none of them matches), the payslips are left to that page,
+-- to never save the same payslip twice under two keys.
+local function fetch_api_payslips(employer, year, month, browser_payslip_ids, next_order)
+  local from = string.format("%04d%02d01", year - 5, month)
+  local to = string.format("%04d%02d%02d", year, month, days_in_month(year, month))
+  local docs = {}
+  for _, employee in ipairs(api_list(api_json("employeurs/" .. employer .. "/salaries"))) do
+    local id = employee.noIntSala and tostring(employee.noIntSala)
+    for page = 0, id and (API_MAX_PAGES - 1) or -1 do
+      local objs = api_list(api_json(string.format(
+        "employeurs/%s/declarationsby?numInterneSalarie=%s&dtDebutRecherche=%s&dtFinRecherche=%s"
+          .. "&numStart=%d&nbAffiche=%d&numeroOrdre=%d",
+        employer, helpers.url_encode(id), from, to, page * API_PAGE_SIZE, API_PAGE_SIZE, next_order()
+      )))
+      if #objs == 0 then
+        break
+      end
+      for _, o in ipairs(objs) do
+        local ref = o.referenceDocumentaire and tostring(o.referenceDocumentaire)
+        if ref and tostring(o.isTelechargeable):lower() == "true" then
+          local who = helpers.trim(tostring(employee.prenom or "") .. " " .. tostring(employee.nom or ""))
+          table.insert(docs, { ref = ref, name = helpers.trim("Bulletin de salaire Cesu " .. who .. " " .. tostring(o.periode or "")) })
+        end
+      end
+    end
+  end
+  fyde.log.info("woob API: " .. #docs .. " downloadable bulletin(s) de salaire")
+
+  if #browser_payslip_ids > 0 then
+    local refs = {}
+    for _, doc in ipairs(docs) do
+      refs[doc.ref] = true
+    end
+    local overlap = false
+    for _, id in ipairs(browser_payslip_ids) do
+      overlap = overlap or refs[id] == true
+    end
+    if not overlap then
+      fyde.log.info("woob API: no bulletin matches a \"Mes d\195\169clarations\" button id, leaving them to that page")
+      return
+    end
+  end
+  for _, doc in ipairs(docs) do
+    if not helpers.already_saved(saved_key(doc.ref)) then
+      local url = API .. "employeurs/" .. employer .. "/editions/bulletinSalairePE?refDoc=" .. helpers.url_encode(doc.ref)
+      if save_api_pdf(url, "cesu-bulletin-" .. doc.ref .. ".pdf", doc.name) then
+        helpers.mark_saved(saved_key(doc.ref))
+      end
+    end
+  end
+end
+
+-- `browser_found_attestation`: whether the "Mon avantage fiscal" page had a download button.
+-- Assumed (not confirmed) to be the latest year's certificate, which is then left to that page.
+local function fetch_api_tax_certificates(employer, browser_found_attestation)
+  local years, latest = {}, nil
+  for _, o in ipairs(api_list(api_json("employeurs/" .. employer .. "/attestationsfiscales"))) do
+    local year = tostring(o.periode or ""):match("^(%d%d%d%d)$")
+    if year then
+      table.insert(years, year)
+      latest = (not latest or year > latest) and year or latest
+    end
+  end
+  fyde.log.info("woob API: " .. #years .. " attestation(s) fiscale(s)")
+  for _, year in ipairs(years) do
+    if not (browser_found_attestation and year == latest) then
+      save_api_pdf(
+        API .. "employeurs/" .. employer .. "/editions/attestation_fiscale_annee?periode=" .. year,
+        "cesu-attestation-fiscale-" .. year .. ".pdf",
+        "Attestation fiscale Cesu " .. year
+      )
+    end
+  end
+end
+
+local function fetch_api_direct_debits(employer, year, month, next_order)
+  local objs = api_list(api_json(string.format(
+    "employeurs/%s/entetePrelevements?dtDebut=%04d%02d01&dtFin=%04d%02d%02d&numeroOrdre=%d&nature=",
+    employer, year - 1, month, year, month, days_in_month(year, month), next_order()
+  )))
+  fyde.log.info("woob API: " .. #objs .. " pr\195\169l\195\168vement(s)")
+  for _, o in ipairs(objs) do
+    local y, m, d = tostring(o.datePrelevement or ""):match("(%d%d%d%d)%-(%d%d)%-(%d%d)")
+    local ref = o.reference and tostring(o.reference)
+    if y and ref and o.typeOrigine then
+      save_api_pdf(
+        string.format("%semployeurs/%s/editions/avisPrelevement?reference=%s&periode=%s%s&type=%s",
+          API, employer, helpers.url_encode(ref), y, m, helpers.url_encode(tostring(o.typeOrigine))),
+        "cesu-avis-prelevement-" .. y .. m .. d .. "-" .. ref .. ".pdf",
+        string.format("Avis de pr\195\169l\195\168vement Cesu du %s/%s/%s", d, m, y)
+      )
+    end
+  end
+end
+
+-- Never raises: every failure is logged and the run goes on as without it.
+local function fetch_api_extras(browser_payslip_ids, browser_found_attestation)
+  local status = api_json("status")
+  local employer = status and type(status.objet) == "table" and status.objet.numero
+  if not employer then
+    fyde.log.info("woob API: no employer number from cesuwebdec/status over fyde.http (no session there this "
+      .. "run, e.g. right after a fresh login) - skipping the API extras")
+    return
+  end
+  employer = helpers.url_encode(tostring(employer))
+  -- woob's `numeroOrdre`: a counter it bumps on every search call.
+  local order = -1
+  local function next_order()
+    order = order + 1
+    return order
+  end
+  local year, month = current_month(employer)
+  if year then
+    local ok, err = pcall(fetch_api_payslips, employer, year, month, browser_payslip_ids, next_order)
+    if not ok then
+      fyde.log.warn("woob API: bulletins de salaire: " .. tostring(err))
+    end
+  else
+    fyde.log.info("woob API: no current date from dernierJourOuvreMois - skipping the payslip and direct debit searches")
+  end
+  local ok, err = pcall(fetch_api_tax_certificates, employer, browser_found_attestation)
+  if not ok then
+    fyde.log.warn("woob API: attestations fiscales: " .. tostring(err))
+  end
+  if year then
+    ok, err = pcall(fetch_api_direct_debits, employer, year, month, next_order)
+    if not ok then
+      fyde.log.warn("woob API: pr\195\169l\195\168vements: " .. tostring(err))
     end
   end
 end
@@ -372,12 +615,12 @@ function M.run(params)
 
   fyde.progress.step("listing_documents")
   local dashboard_html = fyde.browser:html()
+  local bulletin_ids, attestation_ids = {}, {}
   if click_menu_link(dashboard_html, "page_empl_mes_declarations") then
     sleep_ms(3000)
-    local bulletin_ids = real_ids(fyde.browser:html(), "affichagePdf")
+    bulletin_ids = real_ids(fyde.browser:html(), "affichagePdf")
     fyde.log.info(#bulletin_ids .. " bulletin(s) de salaire found")
-    download_and_save(bulletin_ids, "bulletin", "bulletin de salaire", {
-    })
+    download_and_save(bulletin_ids, "bulletin", "bulletin de salaire", "Bulletin de salaire Cesu")
   else
     fyde.log.warn('could not find the "Mes déclarations" menu link on the dashboard')
     log_page_for_diagnosis("no Mes déclarations link")
@@ -386,13 +629,19 @@ function M.run(params)
   local current_html = fyde.browser:html()
   if click_menu_link(current_html, "page_empl_avantage_fiscal") then
     sleep_ms(3000)
-    local attestation_ids = real_ids(fyde.browser:html(), "affichagePdf")
+    attestation_ids = real_ids(fyde.browser:html(), "affichagePdf")
     fyde.log.info(#attestation_ids .. " attestation(s) fiscale(s) found")
-    download_and_save(attestation_ids, "attestation_fiscale", "attestation fiscale", {
-    })
+    download_and_save(attestation_ids, "attestation_fiscale", "attestation fiscale", "Attestation fiscale Cesu")
   else
     fyde.log.warn('could not find the "Mon avantage fiscal" menu link on the current page')
     log_page_for_diagnosis("no Mon avantage fiscal link")
+  end
+
+  -- Unconfirmed woob port (see `fetch_api_extras`): older payslips, every year's attestation
+  -- fiscale and the avis de prélèvement, when the API answers over fyde.http. Never fails the run.
+  local ok, err = pcall(fetch_api_extras, bulletin_ids, #attestation_ids > 0)
+  if not ok then
+    fyde.log.warn("woob API extras: " .. tostring(err))
   end
 end
 

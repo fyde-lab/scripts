@@ -68,8 +68,8 @@ local MONTHS = {
   "décembre",
 }
 
--- "3 novembre 2026" for a Unix timestamp (UTC; the sandbox has no `os.date`).
-local function format_date(epoch)
+-- The UTC year, month and day of a Unix timestamp (the sandbox has no `os.date`).
+local function civil_date(epoch)
   local z = math.tointeger(epoch // 86400) + 719468
   local era = z // 146097
   local doe = z - era * 146097
@@ -79,7 +79,18 @@ local function format_date(epoch)
   local day = doy - (153 * mp + 2) // 5 + 1
   local month = mp < 10 and mp + 3 or mp - 9
   local year = yoe + era * 400 + (month <= 2 and 1 or 0)
+  return year, month, day
+end
+
+-- "3 novembre 2026" for a Unix timestamp (UTC).
+local function format_date(epoch)
+  local year, month, day = civil_date(epoch)
   return string.format("%d %s %d", day, MONTHS[month], year)
+end
+
+-- "2026-11-03" for a Unix timestamp (UTC), as `fyde.save_document`'s `issued_on` takes it.
+local function iso_day(epoch)
+  return string.format("%04d-%02d-%02d", civil_date(epoch))
 end
 
 local function any_of(selectors)
@@ -364,7 +375,14 @@ local function download(invoices)
         if invoice.created_ts then
           title = title .. " du " .. format_date(invoice.created_ts)
         end
-        fyde.save_document(helpers.sanitize("Claude_" .. number .. ".pdf"), body, { name = title })
+        fyde.save_document(helpers.sanitize("Claude_" .. number .. ".pdf"), body, {
+          name = title,
+          issued_on = type(invoice.created_ts) == "number" and iso_day(invoice.created_ts) or nil,
+          attributes = {
+            issuer = helpers.string_value("Anthropic"),
+            reference = helpers.string_value(number),
+          },
+        })
         helpers.mark_saved(key)
       else
         fyde.log.warn(string.format("skipping invoice %s (%s)", number, ok and ("status " .. resp.status) or tostring(resp)))
