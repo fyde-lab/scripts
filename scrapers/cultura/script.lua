@@ -57,6 +57,12 @@ function M.run(params)
       local number = text:match("n\194\176%s*(%S+)") or "commande"
       save_pdf(absolute(BASE, invoice.attrs.href), sanitize(date) .. "_" .. number .. "_cultura.pdf", {
         name = "Facture Cultura " .. date,
+        -- The order's date and number: the site states no other for its invoice.
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Cultura"),
+          reference = number ~= "commande" and helpers.string_value(number) or nil,
+        },
       })
     end
   end

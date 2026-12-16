@@ -21,6 +21,12 @@
 -- is unknown. Each field is now filled until its step's "Suivant" is enabled
 -- (`fill_until_enabled`), and XUI's own failure displays (`REFUSED`) end the run with the
 -- page's visible text.
+-- UNCONFIRMED (2026-12-15, ported from woob's edfparticulier module, browser.py `do_login`): woob
+-- ends every login with GETs of `/services/rest/checkuserstatus/getUserStatus` then
+-- `/services/rest/openid/checkAuthenticate`, its comment saying the site otherwise answers its
+-- REST calls with "invalid session". A restored session never goes through the login journey
+-- that makes them, so `prime_rest_session` now opens both in the webview before the bills page,
+-- in case that is why the restored session's `getBillPDF` calls hang. Not tested live.
 
 local M = {}
 
@@ -181,6 +187,22 @@ local function login(params)
   end
 end
 
+-- A restored session skips the login journey, and with it the two REST calls woob's
+-- edfparticulier (browser.py `do_login`) makes once logged in: `getUserStatus`, then
+-- `checkAuthenticate`, without which it says the site rejects later REST calls as an "invalid
+-- session". Opens both in the webview (GETs, sharing its cookies); a failure only logs.
+local function prime_rest_session()
+  for _, path in ipairs({ "/services/rest/checkuserstatus/getUserStatus", "/services/rest/openid/checkAuthenticate" }) do
+    local ok, err = pcall(function()
+      fyde.browser:open(BASE .. path)
+      sleep(1500)
+    end)
+    if not ok then
+      fyde.log.warn("could not open " .. path .. ": " .. tostring(err))
+    end
+  end
+end
+
 -- Saves every bill listed for the currently selected `year` (a row's date has no year: "24 Mars").
 local function save_listed_bills(year)
   local html = page_html()
@@ -207,6 +229,7 @@ function M.run(params)
   fyde.progress.step("checking_session")
   if open_and_wait(HOME_URL, { LOGGED_IN, { "login", selector = "#email" } }, 45000) == "logged_in" then
     fyde.log.info("ALREADY_LOGGED_IN")
+    prime_rest_session()
   else
     login(params)
   end
