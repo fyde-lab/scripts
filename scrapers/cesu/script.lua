@@ -312,6 +312,11 @@ local function saved_key(id)
   return "cesu:affichagePdf:" .. id
 end
 
+-- Every document this script saves is issued by the Cesu (Urssaf).
+local function document_fields(name)
+  return { name = name, attributes = { issuer = helpers.string_value("Cesu (Urssaf)") } }
+end
+
 local function download_and_save(ids, slug, label, name)
   for _, id in ipairs(ids) do
     if helpers.already_saved(saved_key(id)) then
@@ -321,7 +326,7 @@ local function download_and_save(ids, slug, label, name)
         return fyde.browser:download("#affichagePdf_" .. id, DOWNLOAD_TIMEOUT_MS)
       end)
       if ok then
-        fyde.save_document("cesu/" .. slug .. "_" .. id .. ".pdf", result, { name = name .. " (" .. id .. ")" })
+        fyde.save_document("cesu/" .. slug .. "_" .. id .. ".pdf", result, document_fields(name .. " (" .. id .. ")"))
         if type(result) == "string" and result:sub(1, 4) == "%PDF" then
           helpers.mark_saved(saved_key(id))
         end
@@ -411,7 +416,7 @@ local function current_month(employer)
 end
 
 local function save_api_pdf(url, filename, name)
-  local ok, saved = pcall(helpers.save_pdf, url, filename, { name = name })
+  local ok, saved = pcall(helpers.save_pdf, url, filename, document_fields(name))
   if not ok then
     fyde.log.warn("woob API: could not download " .. filename .. ": " .. tostring(saved))
     return false
