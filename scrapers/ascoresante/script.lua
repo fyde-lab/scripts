@@ -62,6 +62,10 @@ function M.run(params)
         local d, m, y = date:match("(%d%d)/(%d%d)/(%d%d%d%d)")
         save_pdf(absolute(details.url, pdf.attrs.href), (y and (y .. m .. d) or date) .. "_" .. number .. ".pdf", {
           name = "Décompte Ascore Santé " .. date,
+          attributes = {
+            issuer = helpers.string_value("Ascore Santé"),
+            reference = helpers.string_value(number),
+          },
         })
       end
     end

@@ -151,8 +151,11 @@ function M.run(params)
       end
     end
     local month = tostring(payslip.import and payslip.import.endDate or ""):sub(1, 7):gsub("-", "_")
+    -- A payslip covers its import's calendar month.
+    local period_start, period_end = helpers.month_period(month:match("^(%d%d%d%d)_(%d%d)$"))
     save_pdf(url, month .. ".pdf", {
       name = "Bulletin de paie " .. month:gsub("_", "/"),
+      attributes = { period_start = period_start, period_end = period_end },
     })
   end
   save_id_documents(instance)

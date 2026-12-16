@@ -26,13 +26,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": "PerimeterX, Cloudflare",
     "antibot_status": "present",
-    "notes": "Site is now a Next.js app: login rebuilt on its JSON API (`/fr/api/auth/*`); SMS code step, order list and receipts unverified"
+    "notes": "Site is now a Next.js app: login rebuilt on its JSON API (`/fr/api/auth/*`); SMS code step, order list and receipts unverified; receipt download falls back to woob's `/fr/order/receipt/<id>` (unconfirmed)"
   }
 }
