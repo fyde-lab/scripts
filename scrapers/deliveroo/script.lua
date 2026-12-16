@@ -162,6 +162,12 @@ function M.run(params)
       local label = trim((order.restaurantName or "") .. " " .. date)
       save_receipt(number, {
         name = "Reçu Deliveroo " .. (label ~= "" and label or number),
+        -- The order's date and id: the site states no other for its receipt.
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("Deliveroo"),
+          reference = helpers.string_value(number),
+        },
       })
     end
   end
