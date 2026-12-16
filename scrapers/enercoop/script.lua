@@ -92,7 +92,14 @@ local function save_bills(page)
     if filename then
       local link = fyde.html.select(bill.html, "a[href*='pdf']")[1]
       local url = link and absolute(page.url, link.attrs.href) or (BASE .. "/invoice/" .. ref .. "/pdf?invoice_type=factures")
-      save_pdf(url, filename, { name = name })
+      save_pdf(url, filename, {
+        name = name,
+        attributes = {
+          issuer = helpers.string_value("Enercoop"),
+          reference = helpers.string_value(ref),
+          total_amount = amount and helpers.amount(amount) or nil,
+        },
+      })
     end
   end
 end
