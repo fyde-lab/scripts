@@ -163,14 +163,15 @@ local function download_documents(docs)
   for i, doc in ipairs(docs) do
     fyde.progress.update(i - 1, #docs)
     local filename = sanitize(doc.title) .. ".pdf"
+    local fields = { name = doc.title, attributes = { issuer = helpers.string_value("MAE") } }
     if not doc.async then
-      save_pdf(doc.url, filename, { name = doc.title })
+      save_pdf(doc.url, filename, fields)
     elseif already_saved(doc.url) then
       fyde.log.debug("skipping " .. filename .. ": already saved by a previous run")
     else
       local ok, body, reason = pcall(fetch_pdf, doc.url)
       if ok and body then
-        fyde.save_document(filename, body, { name = doc.title })
+        fyde.save_document(filename, body, fields)
         mark_saved(doc.url)
       else
         fyde.log.warn("skipping " .. filename .. ": " .. tostring(ok and reason or body))

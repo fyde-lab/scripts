@@ -53,7 +53,9 @@ than looking it up yourself.
   - **`fyde.browser`** (a real embedded WebKit webview that runs the page's JS) when the login
     or documents are rendered client-side, or sit behind a JS challenge/captcha/bot-mitigation
     script (Datadome, Cloudflare Turnstile, F5...). Some antibot walls still block it; record
-    what you find in the manifest's `antibot_name`/`antibot_status`.
+    what you find in the manifest's `antibot_name`/`antibot_status`. Keep it to the login when
+    you can, then `fyde.browser:close()` and the rest over `fyde.http` with its cookies
+    (`CLAUDE.md`'s "Plain HTTP first").
 - Create `scrapers/<name>/script.lua` with a header comment (site name/URL, what it scrapes, and
   what is/isn't confirmed) and a minimal skeleton, leaving the body to steps 4+:
 
@@ -154,9 +156,11 @@ Every capability the script can use is the `fyde` global table — nothing else 
 - `fyde.browser` — a real webview, **called with colon syntax**: `:open(url)`,
   `:wait_for(selector, timeout_ms?)`, `:fill(selector, value)`, `:click(selector)`, `:html()`
   (the current DOM, to feed `fyde.html.select`), `:download(selector, timeout_ms?)` (clicks a
-  link/button and returns the downloaded bytes). The window is invisible unless the run passes
-  `--visible`. Submit forms by clicking the real submit control. Cookies the browser gets reach
-  `fyde.http` only on the next run, so download through the browser in the same run
+  link/button and returns the downloaded bytes), `:close()` (closes the webview and hands its
+  cookies to `fyde.http`; later browser calls fail). The window is invisible unless the run
+  passes `--visible`. Submit forms by clicking the real submit control. Cookies the browser gets
+  reach `fyde.http` only after `:close()`, so log in, `:close()`, then list and download over
+  `fyde.http`; if the site refuses them there, download through the browser instead
   (`helpers.browser_save`). A long `wait_for` issued while a click navigates dies with the old
   page — poll with `helpers.wait_state` instead.
 - `fyde.html.select(html, css_selector)` — returns an array of

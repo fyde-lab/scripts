@@ -112,7 +112,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | Scraper | State | Login page found | Login KO detected | Login OK | Fetching OK | Antibot | Last updated |
 |---|---|---|---|---|---|---|---|
 | [`alan`](scrapers/alan/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`amazon`](scrapers/amazon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, Akamai Bot Manager, Arkose Labs captcha | 2026-10-11 |
+| [`amazon`](scrapers/amazon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ AWS WAF, Akamai Bot Manager, Arkose Labs captcha | 2026-12-15 |
 | [`ameli`](scrapers/ameli/manifest.json) | ❌ broken | ✅ | ✅ | ✅ | ❌ | ⚠️ F5 BIG-IP ASM | 2026-12-15 |
 | [`aprr`](scrapers/aprr/manifest.json) | 🚧 wip | ✅ | ➖ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`ascoresante`](scrapers/ascoresante/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
@@ -121,26 +121,26 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`bipandgo`](scrapers/bipandgo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA v2 | 2026-10-11 |
 | [`bitiba`](scrapers/bitiba/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`boulanger`](scrapers/boulanger/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Akamai Bot Manager | 2026-10-11 |
-| [`boursobank`](scrapers/boursobank/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house (__brs_mit cookie) | 2026-11-19 |
+| [`boursobank`](scrapers/boursobank/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house (__brs_mit cookie) | 2026-12-15 |
 | [`bouyguestelecom`](scrapers/bouyguestelecom/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-12-15 |
 | [`caf`](scrapers/caf/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Reblaze | 2026-10-11 |
 | [`cdiscount`](scrapers/cdiscount/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`cesml`](scrapers/cesml/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`cesu`](scrapers/cesu/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
+| [`cesu`](scrapers/cesu/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-12-15 |
 | [`claude`](scrapers/claude/manifest.json) | ❌ broken | ✅ | ❔ | ❌ | ❔ | ⛔ hCaptcha Enterprise (invisible), Cloudflare | 2026-12-04 |
 | [`cultura`](scrapers/cultura/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`darty`](scrapers/darty/manifest.json) | ❌ broken | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome, Akamai Bot Manager | 2026-12-04 |
-| [`deliveroo`](scrapers/deliveroo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ PerimeterX, Cloudflare | 2026-10-11 |
+| [`deliveroo`](scrapers/deliveroo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ PerimeterX, Cloudflare | 2026-12-15 |
 | [`didaxis`](scrapers/didaxis/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-10-11 |
 | [`digiposte`](scrapers/digiposte/manifest.json) | 🚫 blocked | ✅ | ✅ | ❔ | ❔ | ⚠️ hCaptcha | 2026-10-11 |
 | [`directenergie`](scrapers/directenergie/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`doctolib`](scrapers/doctolib/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |
 | [`eaudubassinrennais`](scrapers/eaudubassinrennais/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-10-11 |
 | [`eaudugrandlyon`](scrapers/eaudugrandlyon/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`edf`](scrapers/edf/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-11-19 |
-| [`ekwateur`](scrapers/ekwateur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare Turnstile | 2026-10-11 |
+| [`edf`](scrapers/edf/manifest.json) | 🚧 wip | ✅ | ✅ | ✅ | ✅ | ⚠️ Akamai Bot Manager | 2026-12-15 |
+| [`ekwateur`](scrapers/ekwateur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare Turnstile | 2026-12-15 |
 | [`electricitestrasbourg`](scrapers/electricitestrasbourg/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`enercoop`](scrapers/enercoop/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`enercoop`](scrapers/enercoop/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`engie`](scrapers/engie/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`eovimcdparticuliers`](scrapers/eovimcdparticuliers/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`eticket`](scrapers/eticket/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
@@ -148,7 +148,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`finistereassurance`](scrapers/finistereassurance/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-11-19 |
 | [`fnac`](scrapers/fnac/manifest.json) | ❌ broken | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome, Akamai Bot Manager | 2026-12-04 |
 | [`francetravail`](scrapers/francetravail/manifest.json) | 🚧 wip | ✅ | ✅ | ❌ | ❔ | ✅ | 2026-10-11 |
-| [`free`](scrapers/free/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`free`](scrapers/free/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`freemobile`](scrapers/freemobile/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`gazdebordeaux`](scrapers/gazdebordeaux/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`geg`](scrapers/geg/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
@@ -160,7 +160,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`impots`](scrapers/impots/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Reblaze | 2026-12-15 |
 | [`kagi`](scrapers/kagi/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-11-19 |
 | [`lamutuellegenerale`](scrapers/lamutuellegenerale/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Imperva | 2026-10-11 |
-| [`ldlc`](scrapers/ldlc/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
+| [`ldlc`](scrapers/ldlc/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-12-15 |
 | [`leclercdrive`](scrapers/leclercdrive/manifest.json) | 🚧 wip | ✅ | ❌ | ❔ | ❔ | ⛔ DataDome | 2026-10-11 |
 | [`lucca`](scrapers/lucca/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`luko`](scrapers/luko/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ❔ | 2026-10-11 |
@@ -169,7 +169,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`maif`](scrapers/maif/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`malakoffmederic`](scrapers/malakoffmederic/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Imperva | 2026-10-11 |
 | [`malentille`](scrapers/malentille/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`materielnet`](scrapers/materielnet/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`materielnet`](scrapers/materielnet/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`maxactif`](scrapers/maxactif/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ DataDome | 2026-11-24 |
 | [`mediapart`](scrapers/mediapart/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`mercermasante`](scrapers/mercermasante/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Cloudflare Turnstile | 2026-10-11 |
@@ -181,7 +181,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`numericable`](scrapers/numericable/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`o2`](scrapers/o2/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`opngo`](scrapers/opngo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`orange`](scrapers/orange/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house captcha | 2026-11-20 |
+| [`orange`](scrapers/orange/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ in-house captcha | 2026-12-15 |
 | [`ovh`](scrapers/ovh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`pajemploi`](scrapers/pajemploi/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ F5 BIG-IP ASM | 2026-10-11 |
 | [`payfit`](scrapers/payfit/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-12-04 |
@@ -192,17 +192,17 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`proton`](scrapers/proton/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Proton human verification (challenge) | 2026-11-20 |
 | [`red`](scrapers/red/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`saur`](scrapers/saur/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA v3 | 2026-10-11 |
-| [`scaleway`](scrapers/scaleway/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
+| [`scaleway`](scrapers/scaleway/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-12-15 |
 | [`sfr`](scrapers/sfr/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`sfrbox`](scrapers/sfrbox/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ reCAPTCHA | 2026-10-11 |
 | [`silae`](scrapers/silae/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`sncf`](scrapers/sncf/manifest.json) | 🚧 wip | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome | 2026-10-11 |
-| [`sosh`](scrapers/sosh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ in-house captcha | 2026-10-11 |
+| [`sosh`](scrapers/sosh/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ in-house captcha | 2026-12-15 |
 | [`spartoo`](scrapers/spartoo/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`stickersdiscount`](scrapers/stickersdiscount/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`tagandpass`](scrapers/tagandpass/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ❔ | 2026-10-11 |
 | [`thomann`](scrapers/thomann/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare, Cloudflare Turnstile | 2026-10-11 |
-| [`trainline`](scrapers/trainline/manifest.json) | 🚧 wip | ✅ | ❌ | ❔ | ❔ | ⚠️ DataDome | 2026-10-11 |
+| [`trainline`](scrapers/trainline/manifest.json) | 🚧 wip | ✅ | ❌ | ❔ | ❔ | ⚠️ DataDome | 2026-12-15 |
 | [`uber`](scrapers/uber/manifest.json) | ❌ broken | ❌ | ❌ | ❔ | ❔ | ⚠️ Cloudflare, reCAPTCHA | 2026-12-04 |
 | [`ulys`](scrapers/ulys/manifest.json) | ❌ broken | ✅ | ✅ | ❌ | ✅ | ⚠️ Friendly Captcha | 2026-12-04 |
 | [`venteprivee`](scrapers/venteprivee/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Cloudflare | 2026-10-11 |

@@ -184,10 +184,20 @@ local function login(params)
   confirm_otp(callback, otp_id ~= nil and tostring(otp_id) or "")
 end
 
+-- A bill's attributes: Free Mobile issues it, and a line's bills share its number ("ligne" when
+-- the page didn't show it).
+local function bill_attributes(line)
+  return {
+    issuer = helpers.string_value("Free Mobile"),
+    contract_reference = line ~= "ligne" and helpers.string_value(line) or nil,
+  }
+end
+
 local function save_bill(href, label, line)
   local month = label:gsub("^.*%-", "")
   save_pdf(BASE .. href, line .. "_" .. sanitize(trim(month)) .. "_freemobile.pdf", {
     name = "Facture Free Mobile " .. trim(month) .. " (" .. line .. ")",
+    attributes = bill_attributes(line),
   })
 end
 
@@ -235,7 +245,12 @@ local function save_api_bills(doc, line)
         save_pdf(
           INVOICES_API .. "/" .. id,
           sanitize(line .. "_" .. (day ~= "" and day or id) .. (recap and "_recap" or "") .. "_freemobile") .. ".pdf",
-          { name = title .. (recap and "" or " (" .. line .. ")") }
+          {
+            name = title .. (recap and "" or " (" .. line .. ")"),
+            issued_on = helpers.iso_date(day),
+            -- A multi-line recap isn't one line's.
+            attributes = recap and { issuer = helpers.string_value("Free Mobile") } or bill_attributes(line),
+          }
         )
       end
     end
