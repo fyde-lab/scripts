@@ -11,6 +11,18 @@
 -- mentioning a "6 digit security code" means the account requires a 2FA code the original implementation
 -- couldn't provide (USER_ACTION_NEEDED.TWOFA_NEEDED) - reported here as MFA_FAILED. The instance
 -- URL is kept in fyde.session to check for a still-valid session. Unverified (see README.md).
+--
+-- Ported from woob's lucca module (2026-12-15, unconfirmed):
+-- - when posting to `<instance>/login` opens no session, the instance's `/identity/login` form
+--   is tried (its own hidden fields + `UserName`/`Password`), whose rejected login shows a
+--   `div.validation-summary-errors` = bad credentials (browser.py `do_login`, pages.py
+--   `LoginPage`);
+-- - besides payslips, the identity documents the employee file holds:
+--   `/api/v3/users/me?fields=id,extendedData` -> `data.extendedData.e_iddocuments[]`, each file
+--   under `value.e_iddocuments_document.value` (`name`, `href`) (pages.py
+--   `get_id_card_document`; woob keeps only one whose name contains "CNI", every one is saved
+--   here). `e_iddocuments` is an extended (company-defined) field, so most instances won't have
+--   it; only PDFs are saved, and only from Lucca's own domains.
 
 local M = {}
 
@@ -21,11 +33,30 @@ local fail = helpers.fail
 local contains = helpers.contains
 local json_or_nil = helpers.json_or_nil
 local save_pdf = helpers.save_pdf
+local trim = helpers.trim
+local has = helpers.has
+local absolute = helpers.absolute
 
 local function me(instance)
   local resp = fyde.http.get(instance .. "/api/v3/users/me?fields=id", { Accept = "application/json" })
   local data = resp.status == 200 and json_or_nil(resp.body)
   return data and data.data and data.data.id
+end
+
+-- woob's login (browser.py/pages.py): the instance's `/identity/login` form. Returns false when
+-- the instance has no such form.
+local function identity_login(instance, user, password)
+  local selector = 'form[action*="/identity/login"]'
+  local page = fyde.http.get(instance .. "/identity/login")
+  if page.status >= 400 or not has(page, selector) then
+    return false
+  end
+  local resp = helpers.submit_form(page, selector, { UserName = user, Password = password })
+  local errors = fyde.html.select(resp.body or "", "div.validation-summary-errors")[1]
+  if errors and trim(errors.text) ~= "" then
+    fail(INVALID_CREDENTIALS, trim(errors.text))
+  end
+  return true
 end
 
 local function login(params)
@@ -57,7 +88,41 @@ local function login(params)
     fail(INVALID_CREDENTIALS)
   end
   fyde.session.lucca_instance = instance
-  return instance
+  local id = me(instance)
+  if not id and identity_login(instance, user, params.password) then
+    id = me(instance)
+  end
+  return instance, id
+end
+
+-- woob's `get_id_card_document`: the files of the employee file's `e_iddocuments` extended
+-- field, when the instance has one.
+local function save_id_documents(instance)
+  local resp = fyde.http.get(instance .. "/api/v3/users/me?fields=id,extendedData", { Accept = "application/json" })
+  local data = resp.status == 200 and json_or_nil(resp.body)
+  local ok, entries = pcall(function()
+    return data.data.extendedData.e_iddocuments
+  end)
+  if not ok or type(entries) ~= "table" then
+    return
+  end
+  for _, entry in ipairs(entries) do
+    local found, file = pcall(function()
+      return entry.value.e_iddocuments_document.value
+    end)
+    if found and type(file) == "table" and type(file.href) == "string" then
+      local url = absolute(instance .. "/", file.href)
+      local host = (url:match("^https?://([^/:]+)") or ""):lower()
+      local label = trim(tostring(file.name or ""):gsub("%.%w+$", ""))
+      if ("." .. host):match("%.ilucca%.net$") or ("." .. host):match("%.lucca%.fr$") then
+        save_pdf(url, (label ~= "" and label or "piece-identite") .. ".pdf", {
+          name = "Pièce d'identité " .. (label ~= "" and label or "Lucca"),
+        })
+      else
+        fyde.log.warn("skipping identity document " .. label .. ": hosted outside Lucca's domains (" .. host .. ")")
+      end
+    end
+  end
 end
 
 function M.run(params)
@@ -67,8 +132,7 @@ function M.run(params)
   if id then
     fyde.log.info("ALREADY_LOGGED_IN")
   else
-    instance = login(params)
-    id = me(instance)
+    instance, id = login(params)
     if not id then
       fail(INVALID_CREDENTIALS, "not logged in after posting the credentials")
     end
@@ -91,6 +155,7 @@ function M.run(params)
       name = "Bulletin de paie " .. month:gsub("_", "/"),
     })
   end
+  save_id_documents(instance)
   fyde.progress.step("done")
 end
 

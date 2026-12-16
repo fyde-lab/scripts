@@ -1,0 +1,5 @@
+Scraper for the particulier space on impots.gouv.fr (cfspart.impots.gouv.fr, logging in through cfspart-idp.impots.gouv.fr with the fiscal number and password, optional emailed security code): downloads every document of the "Documents" section (tax notices, tax returns, declarative situation notices, local tax notices, reminders).
+
+- 2026-12-15: fall back to `/enp/documents.do?n=0` when the authenticated homepage has no "Documents" link (failing if it lists nothing) — ported from woob's impotsgouvfrpar module (browser.py `iter_documents`), so a homepage change doesn't stop the run; unconfirmed live
+- 2026-12-15: fail with a clear "account blocked, contact your tax office" error on GetContexte's `BLOCAGE` context — ported from woob's franceconnect module (pages.py `ImpotsGetContextPage.is_blocked`), it was reported as an unsupported context code; unconfirmed live
+- 2026-12-15: fail with INVALID_CREDENTIALS right after the password POST when it answers `lmdp,4005:<N>`, logging the N attempts left — ported from woob's franceconnect module (pages.py `ImpotsLoginAELPage.has_wrong_password`), so the user sees how close the account is to locking; unconfirmed live

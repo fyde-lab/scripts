@@ -16,7 +16,7 @@ below must be done before the next starts:
 5. Run the script; loop **run -> read report -> fix -> retry** until it logs in cleanly.
 6. Re-run the script and confirm the second run does *not* log in again.
 7. Fetch the documents.
-8. Name the uploaded documents.
+8. Name and date the uploaded documents.
 
 Stop and report to the user the moment you hit a blocker (see "Stopping" below) or the token
 budget from step 1 — whichever comes first. Don't skip ahead: a later step's write/patch -> run
@@ -53,7 +53,9 @@ than looking it up yourself.
   - **`fyde.browser`** (a real embedded WebKit webview that runs the page's JS) when the login
     or documents are rendered client-side, or sit behind a JS challenge/captcha/bot-mitigation
     script (Datadome, Cloudflare Turnstile, F5...). Some antibot walls still block it; record
-    what you find in the manifest's `antibot_name`/`antibot_status`.
+    what you find in the manifest's `antibot_name`/`antibot_status`. Keep it to the login when
+    you can, then `fyde.browser:close()` and the rest over `fyde.http` with its cookies
+    (`CLAUDE.md`'s "Plain HTTP first").
 - Create `scrapers/<name>/script.lua` with a header comment (site name/URL, what it scrapes, and
   what is/isn't confirmed) and a minimal skeleton, leaving the body to steps 4+:
 
@@ -154,9 +156,11 @@ Every capability the script can use is the `fyde` global table — nothing else 
 - `fyde.browser` — a real webview, **called with colon syntax**: `:open(url)`,
   `:wait_for(selector, timeout_ms?)`, `:fill(selector, value)`, `:click(selector)`, `:html()`
   (the current DOM, to feed `fyde.html.select`), `:download(selector, timeout_ms?)` (clicks a
-  link/button and returns the downloaded bytes). The window is invisible unless the run passes
-  `--visible`. Submit forms by clicking the real submit control. Cookies the browser gets reach
-  `fyde.http` only on the next run, so download through the browser in the same run
+  link/button and returns the downloaded bytes), `:close()` (closes the webview and hands its
+  cookies to `fyde.http`; later browser calls fail). The window is invisible unless the run
+  passes `--visible`. Submit forms by clicking the real submit control. Cookies the browser gets
+  reach `fyde.http` only after `:close()`, so log in, `:close()`, then list and download over
+  `fyde.http`; if the site refuses them there, download through the browser instead
   (`helpers.browser_save`). A long `wait_for` issued while a click navigates dies with the old
   page — poll with `helpers.wait_state` instead.
 - `fyde.html.select(html, css_selector)` — returns an array of
@@ -181,8 +185,11 @@ Every capability the script can use is the `fyde` global table — nothing else 
   step 4).
 - `fyde.save_document(name, content, fields?)` — uploads a downloaded document. `name` only needs
   to end in `.pdf`: it's the document's original name. The optional `fields` table (used in
-  step 8) only sets a human-readable `name` to show instead; the app guesses the document's
-  type and folder from its text, so never pass a type, a category or attributes.
+  step 8) sets a human-readable `name` to show instead, the date it was issued on (`issued_on`,
+  `YYYY-MM-DD`, through `helpers.iso_date`) and its `attributes` (keyed by a default
+  attribute's name, each `{ type = ..., value = ... }`); the app reads none of them off the PDF.
+  It guesses the document's type and folder from its text, so never pass a type or a
+  category.
 - Contract every script must follow: log `ALREADY_LOGGED_IN` (`fyde.log.info`) when the
   restored session is still valid and the login is skipped, and `LOGIN_PAGE_FOUND` once the
   login form/endpoint is recognised (`tests/login_smoke.sh` greps both); a rejected
@@ -302,14 +309,22 @@ a warning, not abort the run.
 saved, with content-type/byte-size consistent with a real file, not an HTML error page saved
 under a `.pdf` name — go back through the run/fix/retry loop from step 5 if not.
 
-## 8. Name the uploaded documents
+## 8. Name and date the uploaded documents
 
-Pass `fyde.save_document`'s third `fields` argument on every call from step 7 with a `name`: a
-human-readable title (`"Facture EDF mars 2025"`), not just the sanitized filename, built from
-what the page shows (date, period, account...). Nothing else: the app guesses each document's
-type and folder from its text.
+Pass `fyde.save_document`'s third `fields` argument on every call from step 7 with:
+
+- a `name`: a human-readable title (`"Facture EDF mars 2025"`), not just the sanitized
+  filename, built from what the page shows (date, period, account...);
+- `issued_on`: the date the document was issued on, when the site states it (an invoice's
+  date, not its due, payment or order date), through `helpers.iso_date`;
+- `attributes` the site states too (an amount, a reference, a period...), keyed by a default
+  attribute's name (`../sdk/src/domains/documents/attributes/defaults.rs`) with its type.
+
+An invalid date or attribute fails the upload, so pass only what the site actually gives. The
+app guesses each document's type and folder from its text.
 Re-run once more (per step 5's mechanics) after adding this and confirm the documents saved
-under `data/documents/<name>/` carry those names in their `.json` metadata.
+under `data/documents/<name>/` carry those names, dates and attributes in their `.json`
+metadata.
 
 ## Stopping
 

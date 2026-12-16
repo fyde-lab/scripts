@@ -76,6 +76,21 @@
 -- BROKEN in the 2026-12-04 production reports: the attestation and relevé downloads (Vue
 -- `<button>`s) fail with "TypeError: Load failed"; payments still download. Being debugged with
 -- FIX_CHECK logs.
+--
+-- **Ported from woob's `ameli` module on 2026-12-15, none of it confirmed live yet:**
+--   - relevés mensuels the Vue page fails to deliver are retried from the older portal page woob
+--     reads (`as_releve_mensuel_paiement_page`, `div.boutonTelechargement` buttons), see
+--     `fetch_legacy_monthly`; whether that page still exists (or now redirects to the Vue app)
+--     and what its buttons' `onclick` does in the webview are unknown;
+--   - the code form's "trust this device" checkbox (`enrolerDevice`) is ticked before the code
+--     is submitted, which in woob makes ameliconnect.ameli.fr skip the emailed code for ~6
+--     months (`trustConnect0` cookie);
+--   - woob's login error messages and dead ends (locked account, new CGU to accept,
+--     "momentanément indisponible" page, a wrong password only reported after the code) are
+--     reported as such instead of a timeout or MFA_FAILED, see `fail_on_known_dead_end`.
+-- Not ported: woob's JSON endpoints (`/PortailAS/paiements.do`, `relevemensuelpaiement.do`)
+-- give PDF URLs, which this script can only download by clicking an element on a page.
+-- Relevés mensuels are skipped when a previous run saved their month (`releve_key`).
 
 local M = {}
 
@@ -140,6 +155,53 @@ local function fill_otp_digits(code)
   end
 end
 
+-- Ported from woob's ameli module, UNCONFIRMED here (see the header comment): the login form's
+-- "trust this device" checkbox. woob posts `enrolerDevice=on` with the code (browser.py
+-- `handle_otp`), which makes ameliconnect.ameli.fr set its `trustConnect0` cookie, valid ~6
+-- months, so later logins skip the emailed code (browser.py `TWOFA_DURATION`/`finalize_login`).
+local TRUST_DEVICE_CHECKBOX = "input[name=enrolerDevice]"
+
+-- Ported from woob's ameli module (pages.py `LoginPage.get_error_message`, browser.py
+-- `direct_login`/`finalize_login`), UNCONFIRMED here: where the login pages show an error, and
+-- the messages that mean a locked account or rejected credentials. woob notes that a wrong
+-- password is sometimes only reported after the one-time code was entered.
+local LOGIN_ERROR_ZONE = "#loginPage div.zone-alerte:not(.hidden) > span, div.compte_bloque p.msg_erreur"
+local ACCOUNT_LOCKED_TEXT = {
+  "accès à votre compte ameli est bloqué", "compte ameli verrouillé", "maximum de demandes de code",
+  "commander un nouveau code depuis la page de connexion",
+}
+local WRONG_CREDENTIALS_TEXT = {
+  "sociale et le code personnel ne correspondent pas", "numéro de sécurité sociale et le code personnel",
+  "le mot de passe ne correspondent pas", "informations saisies sont erronées",
+}
+
+-- The text of the login pages' visible error zone(s) (empty when there's none).
+local function login_error_text(html)
+  local parts = {}
+  for _, el in ipairs(fyde.html.select(html or "", LOGIN_ERROR_ZONE)) do
+    table.insert(parts, el.text or "")
+  end
+  return (table.concat(parts, " "):gsub("%s+", " "))
+end
+
+-- Raises a clear error when `html` is one of the pages woob's ameli module knows a login can
+-- end on instead of the user's space (browser.py `init_login`/`finalize_login`, pages.py
+-- `CguPage`/`ErrorPage`/`LoginContinuePage`): a locked account, new terms of use to accept, or
+-- the "momentarily unavailable" page. Returns normally otherwise.
+local function fail_on_known_dead_end(html)
+  local zone = login_error_text(html)
+  if fyde.helpers.contains_any(zone, ACCOUNT_LOCKED_TEXT) then
+    error("ameli blocked access to the account (" .. zone .. ") - unlock it on ameli.fr, then retry", 0)
+  end
+  if #fyde.html.select(html, "div.page_nouvelles_cgus, meta[content*=as_conditions_generales_page]") > 0 then
+    error("ameli asks to accept its new terms of use: log in once on ameli.fr to accept them, then retry", 0)
+  end
+  local body = fyde.html.select(html, "body")[1]
+  if fyde.helpers.contains(body and body.text or "", "momentanément indisponible") then
+    error("ameli says the account is momentarily unavailable - retry later", 0)
+  end
+end
+
 -- Asks the user for the OTP just emailed to them, fills the six digit fields, and clicks the
 -- submit control a second time.
 local function submit_otp()
@@ -151,8 +213,23 @@ local function submit_otp()
   end
 
   fill_otp_digits(otp)
+  -- Best effort, never load-bearing: without the checkbox, the code is just asked every login.
+  if browser_has(TRUST_DEVICE_CHECKBOX .. ":not(:checked)") then
+    local ticked = pcall(function()
+      fyde.browser:click(TRUST_DEVICE_CHECKBOX)
+    end)
+    fyde.log.info("trusted-device checkbox (enrolerDevice) found, ticked: " .. tostring(ticked))
+  else
+    fyde.log.info("no unticked trusted-device checkbox (enrolerDevice) on the code form")
+  end
   fyde.browser:click(SUBMIT_CONTROL)
   if not wait_across_navigation(LOGGED_IN_MARKER, POST_SUBMIT_TIMEOUT_MS) then
+    local html = fyde.helpers.page_html()
+    fail_on_known_dead_end(html)
+    if fyde.helpers.contains_any(login_error_text(html), WRONG_CREDENTIALS_TEXT) then
+      fyde.log.warn("credentials rejected after the one-time passcode: " .. login_error_text(html))
+      error("INVALID_CREDENTIALS", 0)
+    end
     fyde.log.warn("the one-time passcode was not accepted")
     error("MFA_FAILED", 0)
   end
@@ -199,6 +276,9 @@ local function login(params)
     else
       fyde.log.info("post-submit timeout - fetching page markup for diagnosis also failed: " .. tostring(html))
     end
+    if html_ok then
+      fail_on_known_dead_end(html)
+    end
     if browser_has(USER_FIELD) then
       fyde.log.warn("still on the login form after submitting: credentials rejected")
       error("INVALID_CREDENTIALS", 0)
@@ -235,6 +315,7 @@ local function login(params)
   end
 
   if not browser_has(LOGGED_IN_MARKER) then
+    fail_on_known_dead_end(fyde.helpers.page_html())
     error(
       "login did not succeed - found no 'Se déconnecter' link, so the session does not "
         .. "appear authenticated"
@@ -534,7 +615,86 @@ local function nth_in_rows(rows_depth, k)
   return "*:nth-child(" .. k .. " of :has(> " .. down .. MONTHLY_DOWNLOAD .. ")) > " .. down .. MONTHLY_DOWNLOAD
 end
 
-local function fetch_monthly_statements()
+-- Key a saved relevé mensuel is recorded under (`helpers.mark_saved`): a past month's statement
+-- never changes, and the download URLs here are per-session, so the month is the stable key.
+local function releve_key(period)
+  return "ameli:releve-mensuel:" .. period
+end
+
+-- Saves the relevé of `period` ("YYYY-MM", or nil when unknown) by clicking `selector`, unless a
+-- previous run (or the other relevés page, see `fetch_monthly_statements`) already saved it.
+-- Returns "saved", "skipped" or nil (failed).
+local function save_releve(selector, period, filename, name, saved_periods)
+  if period and (saved_periods[period] or fyde.helpers.already_saved(releve_key(period))) then
+    fyde.log.debug("skipping the relev\195\169 mensuel of " .. period .. ": already saved")
+    saved_periods[period] = true
+    return "skipped"
+  end
+  if not download_pdf(selector, filename, { name = name }) then
+    return nil
+  end
+  if period then
+    saved_periods[period] = true
+    fyde.helpers.mark_saved(releve_key(period))
+  end
+  return "saved"
+end
+
+-- Ported from woob's ameli module, UNCONFIRMED here (see the header comment): woob reads the
+-- relevés mensuels from the older portal page (browser.py `documents_first_summary_page`,
+-- pages.py `DocumentsFirstSummaryPage`), not the Vue app at MONTHLY_URL: one `div.blocParMois`
+-- per month, its month in `p.moisDecompte` ("Septembre 2026"), and a
+-- `div.boutonTelechargement` whose `onclick` holds the PDF's URL (woob reads it with `JSValue`).
+-- Only used as a fallback for the months the Vue page didn't deliver; if the portal page now
+-- redirects to the Vue app, this finds no button and does nothing.
+local LEGACY_MONTHLY_URL = PORTAL .. "as_releve_mensuel_paiement_page"
+local LEGACY_MONTHLY_BLOCK = "div.blocParMois"
+local LEGACY_MONTHLY_BUTTON = "div.boutonTelechargement"
+
+-- `s` as a double-quoted CSS string, for an attribute selector.
+local function css_string(s)
+  return '"' .. s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\a ") .. '"'
+end
+
+-- Returns how many relevés it saved and how many it failed to download.
+local function fetch_legacy_monthly(saved_periods)
+  fyde.browser:open(LEGACY_MONTHLY_URL)
+  sleep(1500)
+  if not wait_across_navigation(LEGACY_MONTHLY_BUTTON, 15000) then
+    fyde.log.info("legacy relev\195\169s mensuels page (woob's): no " .. LEGACY_MONTHLY_BUTTON .. " button")
+    return 0, 0
+  end
+  local blocks = fyde.html.select(fyde.browser:html(), LEGACY_MONTHLY_BLOCK)
+  fyde.log.info("legacy relev\195\169s mensuels page (woob's): " .. #blocks .. " month block(s)")
+  local saved, failed = 0, 0
+  for k, block in ipairs(blocks) do
+    local button = fyde.html.select(block.html or "", LEGACY_MONTHLY_BUTTON)[1]
+    local onclick = button and button.attrs and button.attrs.onclick
+    if onclick and onclick ~= "" then
+      local heading = trim((fyde.html.select(block.html, "p.moisDecompte")[1] or {}).text)
+      local word, year = heading:match("([%a\128-\255]+)%s+(%d%d%d%d)")
+      local month = word and month_number(word)
+      local period = month and string.format("%s-%02d", year, month) or nil
+      local outcome = save_releve(
+        LEGACY_MONTHLY_BUTTON .. "[onclick=" .. css_string(onclick) .. "]",
+        period,
+        "ameli-releveportail-" .. (period or ("releve-" .. k)) .. ".pdf",
+        "Relev\195\169 mensuel ameli - " .. (period and string.format("%02d/%s", month, year) or heading),
+        saved_periods
+      )
+      if outcome == "saved" then
+        saved = saved + 1
+      elseif not outcome then
+        failed = failed + 1
+      end
+    end
+  end
+  return saved, failed
+end
+
+-- The relevés mensuels from the Vue app (MONTHLY_URL). Returns how many relevés the page lists
+-- and how many of them are now saved (this run or an earlier one).
+local function fetch_monthly_vue(saved_periods)
   fyde.progress.step("listing_documents")
   fyde.browser:open(MONTHLY_URL)
   sleep(1500)
@@ -596,14 +756,43 @@ local function fetch_monthly_statements()
     end
     seen_month[period] = true
     fyde.progress.update(k, count)
-    if download_pdf(depth and nth_in_rows(depth, k) or MONTHLY_DOWNLOAD, "ameli-releve-mensuel-" .. period .. ".pdf", {
-      name = "Relev\195\169 mensuel ameli - " .. (year and string.format("%02d/%s", month, year) or period),
-    }) then
+    -- Only a real "YYYY-MM" month is a stable key for skipping (see `releve_key`).
+    if save_releve(
+      depth and nth_in_rows(depth, k) or MONTHLY_DOWNLOAD,
+      period:match("^%d%d%d%d%-%d%d$"),
+      "ameli-releve-mensuel-" .. period .. ".pdf",
+      "Relev\195\169 mensuel ameli - " .. (year and string.format("%02d/%s", month, year) or period),
+      saved_periods
+    ) then
       saved = saved + 1
     end
   end
-  if saved < count then
-    error((count - saved) .. " relev\195\169(s) mensuel(s) could not be downloaded", 0)
+  return count, saved
+end
+
+-- The Vue page first (the live-confirmed path); for the months it didn't deliver, woob's older
+-- portal page (`fetch_legacy_monthly`, unconfirmed). Fails when months are still missing.
+local function fetch_monthly_statements()
+  local saved_periods = {}
+  local ok, count, saved = pcall(fetch_monthly_vue, saved_periods)
+  if ok and saved >= count then
+    return
+  end
+  if not ok then
+    fyde.log.warn("relev\195\169s mensuels page: " .. tostring(count))
+  end
+  local legacy_ok, legacy_saved, legacy_failed = pcall(fetch_legacy_monthly, saved_periods)
+  if not legacy_ok then
+    fyde.log.warn("legacy relev\195\169s mensuels page (woob's): " .. tostring(legacy_saved))
+    legacy_saved, legacy_failed = 0, 0
+  end
+  fyde.log.info("legacy relev\195\169s mensuels page (woob's): " .. legacy_saved .. " saved, " .. legacy_failed .. " failed")
+  if ok then
+    if count - saved - legacy_saved > 0 then
+      error((count - saved - legacy_saved) .. " relev\195\169(s) mensuel(s) could not be downloaded", 0)
+    end
+  elseif legacy_saved == 0 or legacy_failed > 0 then
+    error(count, 0)
   end
 end
 
