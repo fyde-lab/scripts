@@ -169,7 +169,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`maif`](scrapers/maif/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`malakoffmederic`](scrapers/malakoffmederic/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ⚠️ Imperva | 2026-10-11 |
 | [`malentille`](scrapers/malentille/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
-| [`materielnet`](scrapers/materielnet/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`materielnet`](scrapers/materielnet/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`maxactif`](scrapers/maxactif/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ DataDome | 2026-11-24 |
 | [`mediapart`](scrapers/mediapart/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`mercermasante`](scrapers/mercermasante/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ⚠️ Cloudflare Turnstile | 2026-10-11 |
