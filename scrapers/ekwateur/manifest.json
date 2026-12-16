@@ -1,7 +1,7 @@
 {
   "name": "ekWateur",
   "short_description": "Factures ekWateur",
-  "description": "Se connecte à l'espace client ekWateur (mon-espace.ekwateur.fr) pour récupérer les factures et le justificatif de domicile.",
+  "description": "Se connecte à l'espace client ekWateur (mon-espace.ekwateur.fr) pour récupérer les factures, les autres documents (dont les CGV) et le justificatif de domicile.",
   "homepage": "https://ekwateur.fr",
   "wreq_emulation": true,
   "follow_redirects": true,
@@ -26,13 +26,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "not_tested",
     "documents_fetched": "not_tested",
     "antibot_name": "Cloudflare Turnstile",
     "antibot_status": "present",
-    "notes": ""
+    "notes": "2026-12-15, unconfirmed (ported from woob's ekwateur module, never run live): #dataHistorique bills named by their Type column, /documents (#otherDocuments + CGV link), .menu__user__infos session marker, login posts the form's hidden inputs; bill rows are now wrapped in a <table> before reading their cells (a bare <tr> parses to nothing, so no bill could be found before)"
   }
 }
