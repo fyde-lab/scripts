@@ -560,8 +560,8 @@ local function parse_rows(html)
       if url:sub(1, 1) == "/" then
         url = BASE .. url
       end
-      local account = fyde.html.select(row_html, "td.documents__account")[1]
-        or fyde.html.select(row_html, "td.documents__type")[1]
+      local account_cell = fyde.html.select(row_html, "td.documents__account")[1]
+      local account = account_cell or fyde.html.select(row_html, "td.documents__type")[1]
       local date = fyde.html.select(row_html, "td.documents__date")[1]
       date = date and trim(date.text) or ""
       local name = trim(link.text)
@@ -573,6 +573,8 @@ local function parse_rows(html)
         name = name,
         url = url,
         account = account and trim(account.text) or "",
+        -- The account's name for the `account` attribute: never a type cell, nor a number.
+        account_name = account_cell and not account_cell.text:find("%d%d%d%d%d") and trim(account_cell.text) or nil,
         date = date,
       })
     end
@@ -705,7 +707,15 @@ local function download_rows(section, rows)
       local download = fyde.http.download(row.url)
       local content_type = download.content_type or ""
       if download.status == 200 and not content_type:find("html", 1, true) then
-        fyde.save_document(unique_filename(title), download.body, { name = title })
+        fyde.save_document(unique_filename(title), download.body, {
+          name = title,
+          issued_on = helpers.iso_date(row.date),
+          attributes = {
+            -- Other banks' statements, collected into the coffre-fort, aren't BoursoBank's.
+            issuer = section.slug ~= "releves_autres_banques" and helpers.string_value("BoursoBank") or nil,
+            account = helpers.string_value(row.account_name),
+          },
+        })
         mark_saved(row.url)
         saved = saved + 1
       else
