@@ -57,8 +57,15 @@ function M.run(params)
     for _, link in ipairs(fyde.html.select(list.body, "li a")) do
       local href = link.attrs.href or ""
       local end_date = href:match("endDate['\"]?%s*:%s*['\"](%d%d%d%d%-%d%d)")
+      -- A monthly invoice: the calendar month its link's `endDate` falls in.
+      local period_start, period_end = helpers.month_period((end_date or ""):match("^(%d%d%d%d)%-(%d%d)$"))
       save_pdf(BASE .. href, (end_date or sanitize(link.text)) .. "_o2.pdf", {
         name = "Facture O2 " .. (end_date or trim(link.text)),
+        attributes = {
+          issuer = helpers.string_value("O2"),
+          period_start = period_start,
+          period_end = period_end,
+        },
       })
     end
   end
