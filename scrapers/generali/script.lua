@@ -406,7 +406,12 @@ function M.run(params)
         local id = reglement.identifiant and tostring(reglement.identifiant)
         if id and not seen[number .. "/" .. id] then
           seen[number .. "/" .. id] = true
-          statements[#statements + 1] = { contract = number, id = id, date = tostring(reglement.dateCreation or "") }
+          statements[#statements + 1] = {
+            contract = number,
+            contract_number = tostring(contract.numero),
+            id = id,
+            date = tostring(reglement.dateCreation or ""),
+          }
         end
       end
     end
@@ -421,6 +426,11 @@ function M.run(params)
     local filename = (y and string.format("%s-%s-%s", y, m, d) or helpers.sanitize(statement.id)) .. "_generali_" .. helpers.sanitize(statement.id) .. ".pdf"
     helpers.save_pdf(GAPI .. statement.contract .. "/reglements/v1/" .. url_encode(statement.id) .. "/binaires", filename, {
       name = "Remboursement Generali " .. label,
+      issued_on = y and helpers.iso_date(string.format("%s/%s/%s", d, m, y)) or nil,
+      attributes = {
+        issuer = helpers.string_value("Generali"),
+        contract_reference = helpers.string_value(statement.contract_number),
+      },
     }, gapi_headers(token, "application/pdf"))
   end
   fyde.progress.step("done")

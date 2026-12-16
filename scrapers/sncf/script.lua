@@ -232,6 +232,7 @@ function M.run(params)
       count = count + 1
       save_pdf(url, "SNCF_justificatif_" .. count .. ".pdf", {
         name = "Justificatif de voyage SNCF",
+        attributes = { issuer = helpers.string_value("SNCF Connect") },
       })
     end
   end

@@ -276,8 +276,16 @@ local function wait_text(selector, expected, timeout_ms)
   return false
 end
 
-local function save(selector, key, filename, name)
-  if browser_save(selector, filename, { name = name }) then
+-- A payslip's period: the calendar month its label names ("juillet 2023"), read through
+-- `helpers.iso_date` as that month's 1st.
+local function payslip_attributes(month)
+  local first = helpers.iso_date("1 " .. month)
+  local period_start, period_end = helpers.month_period(first and first:sub(1, 4), first and first:sub(6, 7))
+  return { period_start = period_start, period_end = period_end }
+end
+
+local function save(selector, key, filename, name, attributes)
+  if browser_save(selector, filename, { name = name, attributes = attributes }) then
     mark_saved(key)
     return true
   end
@@ -313,7 +321,8 @@ local function payslips_desktop(id)
     else
       fyde.browser:click(PAYSLIP_NAV .. " a[href=" .. css_string(link.href) .. "]")
       if wait_text(PAYSLIP_TITLE, link.month, 20000) and wait_state({ { "download", selector = PAYSLIP_DOWNLOAD } }, 10000) then
-        if save(PAYSLIP_DOWNLOAD, key, "payfit_bulletin_" .. link.month .. ".pdf", "Bulletin de paie PayFit " .. link.month) then
+        if save(PAYSLIP_DOWNLOAD, key, "payfit_bulletin_" .. link.month .. ".pdf", "Bulletin de paie PayFit " .. link.month,
+          payslip_attributes(link.month)) then
           saved = saved + 1
         end
       else
@@ -343,7 +352,8 @@ local function payslips_mobile(id)
     local key = "payfit:payslip:" .. id .. ":" .. button.month:lower()
     if already_saved(key) then
       fyde.log.debug("skipping payslip " .. button.month .. ": already saved by a previous run")
-    elseif save("[role='button'][aria-label=" .. css_string(button.label) .. "]", key, "payfit_bulletin_" .. button.month .. ".pdf", "Bulletin de paie PayFit " .. button.month) then
+    elseif save("[role='button'][aria-label=" .. css_string(button.label) .. "]", key, "payfit_bulletin_" .. button.month .. ".pdf", "Bulletin de paie PayFit " .. button.month,
+      payslip_attributes(button.month)) then
       saved = saved + 1
     end
   end

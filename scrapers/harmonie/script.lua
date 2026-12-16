@@ -71,6 +71,7 @@ function M.run(params)
     local selector = item.attrs.href and ("a[href='" .. item.attrs.href .. "']") or ("#" .. item.attrs.id)
     browser_save(selector, "harmonie_" .. sanitize(trim(item.text) ~= "" and trim(item.text) or tostring(i)) .. ".pdf", {
       name = "Document Harmonie Mutuelle " .. trim(item.text),
+      attributes = { issuer = helpers.string_value("Harmonie Mutuelle") },
     })
   end
   fyde.progress.step("done")

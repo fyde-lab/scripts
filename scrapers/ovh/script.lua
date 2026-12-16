@@ -104,6 +104,15 @@ local function client(params)
   end
 end
 
+-- An `amount` attribute from an OVH API price (`{ value = 12.5, currencyCode = "EUR", text }`).
+local function price_amount(price)
+  if type(price) ~= "table" then
+    return nil
+  end
+  local currency = type(price.currencyCode) == "string" and price.currencyCode:match("^%u%u%u$")
+  return currency and helpers.amount(price.value, currency) or nil
+end
+
 function M.run(params)
   for _, field in ipairs({ "appKey", "appSecret", "consumerKey" }) do
     if not params[field] or params[field] == "" then
@@ -124,6 +133,14 @@ function M.run(params)
       local price = bill.priceWithTax and bill.priceWithTax.text or ""
       save_pdf(bill.pdfUrl, date .. "_" .. price:gsub("%s", "") .. "_" .. tostring(bill.billId) .. ".pdf", {
         name = "Facture OVH " .. tostring(bill.billId),
+        issued_on = helpers.iso_date(date),
+        attributes = {
+          issuer = helpers.string_value("OVHcloud"),
+          reference = helpers.string_value(bill.billId),
+          total_amount = price_amount(bill.priceWithTax),
+          amount_excl_tax = price_amount(bill.priceWithoutTax),
+          vat_amount = price_amount(bill.tax),
+        },
       })
     end
   end
@@ -141,6 +158,11 @@ function M.run(params)
         local price = refund.priceWithTax and refund.priceWithTax.text or ""
         save_pdf(refund.pdfUrl, date .. "_" .. price:gsub("%s", "") .. "_" .. tostring(refund.refundId) .. ".pdf", {
           name = "Avoir OVH " .. tostring(refund.refundId),
+          issued_on = helpers.iso_date(date),
+          attributes = {
+            issuer = helpers.string_value("OVHcloud"),
+            reference = helpers.string_value(refund.refundId),
+          },
         })
       end
     end

@@ -204,6 +204,8 @@ local function save_bills(cid)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(i)
       if browser_save("a[href='" .. href .. "']", cid .. "_" .. sanitize(label) .. "_" .. BRAND:lower() .. ".pdf", {
         name = "Facture " .. BRAND .. " " .. label,
+        -- Sosh is Orange's brand: its bills are Orange's.
+        attributes = { issuer = helpers.string_value("Orange") },
       }) then
         mark_saved(href)
       end
@@ -284,6 +286,7 @@ local function save_api_bills(cid, offer)
         .. (date ~= "" and " du " .. date or "") .. (amount and " - " .. amount or "")
       local ok, err = pcall(save_pdf, url, sanitize(cid .. "_" .. (date ~= "" and date or "facture") .. "_" .. BRAND:lower()) .. ".pdf", {
         name = name,
+        attributes = { issuer = helpers.string_value("Orange") },
       }, { ["X-Orange-Caller-Id"] = "ECQ" })
       if not ok then
         fyde.log.warn("could not download the " .. date .. " bill of contract " .. cid .. ": " .. tostring(err))

@@ -178,7 +178,10 @@ local function save_v2(invoice, headers)
   local date = tostring(invoice.issued_date or invoice.start_date):sub(1, 10)
   local period = invoice.billing_period or tostring(invoice.start_date):sub(1, 7)
   local name = "Facture Scaleway " .. period .. (invoice.number and (" (n° " .. tostring(invoice.number) .. ")") or "")
-  fyde.save_document(date .. "_" .. money(invoice.total_taxed) .. "_" .. tostring(invoice.id) .. ".pdf", pdf, { name = name })
+  fyde.save_document(date .. "_" .. money(invoice.total_taxed) .. "_" .. tostring(invoice.id) .. ".pdf", pdf, {
+    name = name,
+    attributes = { issuer = helpers.string_value("Scaleway") },
+  })
   mark_saved(url)
 end
 
@@ -192,6 +195,11 @@ local function save_v1_invoices(headers, organization_id)
       save_pdf(API .. "/billing/v1/invoices/" .. tostring(invoice.organization_id) .. "/" .. tostring(invoice.start_date) .. "/" .. tostring(invoice.id) .. "?format=pdf",
         date .. "_" .. tostring(invoice.total_taxed) .. "_" .. tostring(invoice.currency) .. ".pdf", {
           name = "Facture Scaleway " .. date,
+          attributes = {
+            issuer = helpers.string_value("Scaleway"),
+            -- An invoice covers its billing period, from `start_date`.
+            period_start = helpers.date_value(date),
+          },
         }, headers)
     end
   end

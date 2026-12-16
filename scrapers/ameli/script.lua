@@ -94,6 +94,9 @@
 
 local M = {}
 
+-- Who issues every document saved here (the `issuer` attribute).
+local ISSUER = "Assurance Maladie"
+
 -- Login error contract shared with every scraper (see
 -- README.md): a rejected username/password fails with exactly INVALID_CREDENTIALS, a rejected
 -- or unanswered one-time code with exactly MFA_FAILED.
@@ -530,6 +533,11 @@ local function fetch_payments()
     fyde.progress.update(n, #links)
     if download_pdf("a[href='" .. href .. "']", "ameli-paiement-" .. date .. "-" .. kind .. suffix .. ".pdf", {
       name = "D\195\169compte ameli du " .. shown .. ((label and label ~= "") and (" - " .. label) or ""),
+      attributes = {
+        issuer = fyde.helpers.string_value(ISSUER),
+        -- The payment's date, under which the page lists the statement.
+        paid_on = fyde.helpers.date_value(date),
+      },
     }) then
       saved = saved + 1
     end
@@ -599,6 +607,11 @@ local function fetch_attestations()
     end
     if download_pdf(ATTESTATION_DOWNLOAD, "ameli-attestation-droits-" .. option.name .. ".pdf", {
       name = "Attestation de droits ameli - " .. option.name,
+      attributes = {
+        issuer = fyde.helpers.string_value(ISSUER),
+        -- The beneficiary the attestation was asked for.
+        holder = fyde.helpers.string_value(option.name),
+      },
     }) then
       saved = saved + 1
     end
@@ -630,7 +643,15 @@ local function save_releve(selector, period, filename, name, saved_periods)
     saved_periods[period] = true
     return "skipped"
   end
-  if not download_pdf(selector, filename, { name = name }) then
+  local period_start, period_end = fyde.helpers.month_period((period or ""):match("^(%d%d%d%d)%-(%d%d)$"))
+  if not download_pdf(selector, filename, {
+    name = name,
+    attributes = {
+      issuer = fyde.helpers.string_value(ISSUER),
+      period_start = period_start,
+      period_end = period_end,
+    },
+  }) then
     return nil
   end
   if period then

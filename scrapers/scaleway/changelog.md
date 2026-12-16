@@ -1,5 +1,6 @@
 Scaleway (scaleway.com, the cloud provider): logs in through api.scaleway.com's account API and downloads the invoices as PDFs.
 
+- 2026-12-15: set the invoices' `issuer` (Scaleway, on the v2beta1 and v1 paths) and, on the v1 path, `period_start` (the invoice's `start_date`) — scripts now set documents' attributes, which the app no longer reads off the PDF
 - 2026-12-15: list invoices with `billing/v2beta1/invoices` (every page) and download them from `invoices/<id>/download` (base64 JSON `content`), skipping only draft/outdated ones; the `billing/v1` listing stays as the session path's fallback — ported from woob's scaleway module (browser.py `invoices`, `iter_documents`, `download_document`); unconfirmed
 - 2026-12-15: optional `secretKey` parameter (username/password no longer required): an API secret key sent as `X-Auth-Token` replaces the console login and its reCAPTCHA, a 401/403 being INVALID_CREDENTIALS — ported from woob's scaleway module (browser.py `build_request`, module.py's access/secret key config); unconfirmed
 - 2026-12-04: removed `debug_http_dump` from manifest.json — the sdk now always records response bodies (and opened pages' HTML) in run reports, so a failed run in the app shows what the site answered

@@ -135,7 +135,15 @@ function M.run(params)
         local d, m, y = (date and date.text or ""):match("(%d+)/(%d+)/(%d+)")
         local ref = fyde.html.select(order.html, ".cell-nb-order")[1]
         local filename = (y and (y .. "-" .. m .. "-" .. d) or "commande") .. "_ldlc_" .. sanitize(ref and ref.text or "") .. ".pdf"
-        local fields = { name = "Facture LDLC " .. (date and trim(date.text) or "") }
+        local fields = {
+          name = "Facture LDLC " .. (date and trim(date.text) or ""),
+          -- The order's date and number: the site states no other for its invoice.
+          issued_on = y and helpers.iso_date(d .. "/" .. m .. "/" .. y) or nil,
+          attributes = {
+            issuer = helpers.string_value("LDLC"),
+            reference = ref and helpers.string_value(trim(ref.text)) or nil,
+          },
+        }
         if not save_pdf(SECURE .. "/Orders/DownloadOrderInvoice" .. query, filename, fields) then
           local ok, url = pcall(detail_invoice_url, query)
           if ok and url then

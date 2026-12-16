@@ -58,6 +58,12 @@ function M.run(params)
       local d, m, y = (date and date.text or ""):match("(%d+)/(%d+)/(%d+)")
       save_pdf(absolute("https://www.wanimo.com/", link.attrs.href), (y and (y .. "-" .. m .. "-" .. d) or "") .. "_wanimo_" .. sanitize(id) .. ".pdf", {
         name = "Facture Wanimo " .. id,
+        -- The order's date and number: the site states no other for its invoice.
+        issued_on = y and helpers.iso_date(d .. "/" .. m .. "/" .. y) or nil,
+        attributes = {
+          issuer = helpers.string_value("Wanimo"),
+          reference = id ~= "commande" and helpers.string_value(id) or nil,
+        },
       })
     end
   end

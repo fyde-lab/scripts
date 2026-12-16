@@ -96,6 +96,7 @@ function M.run(params)
       local label = trim(link.text) ~= "" and trim(link.text) or tostring(count)
       browser_save(selector, "lmg_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Document La Mutuelle Générale" .. " " .. label,
+        attributes = { issuer = helpers.string_value("La Mutuelle Générale") },
       })
     end
   end

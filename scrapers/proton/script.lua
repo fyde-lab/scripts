@@ -174,7 +174,15 @@ local function download_invoices_http()
     fyde.progress.update(n - 1, #invoices)
     local id = tostring(invoice.ID)
     local date = invoice.CreateTime and format_date(invoice.CreateTime)
-    helpers.save_pdf(invoice_url(id, invoice.IsExternal), "Proton_Invoice_" .. id .. ".pdf", { name = invoice_title(date, id) }, api_headers())
+    helpers.save_pdf(invoice_url(id, invoice.IsExternal), "Proton_Invoice_" .. id .. ".pdf", {
+      name = invoice_title(date, id),
+      issued_on = date and helpers.iso_date(date) or nil,
+      attributes = {
+        issuer = helpers.string_value("Proton"),
+        -- The API's `Amount` is in cents of `Currency`.
+        total_amount = type(invoice.Currency) == "string" and helpers.minor_amount(invoice.Amount, invoice.Currency) or nil,
+      },
+    }, api_headers())
   end
   fyde.progress.update(#invoices, #invoices)
 end
@@ -355,7 +363,11 @@ local function download_invoices_browser(id)
           error("got the previous invoice's PDF again")
         end
         last_bytes = bytes
-        fyde.save_document("Proton_Invoice_" .. invoice.id .. ".pdf", bytes, { name = invoice_title(invoice.date, invoice.id) })
+        fyde.save_document("Proton_Invoice_" .. invoice.id .. ".pdf", bytes, {
+          name = invoice_title(invoice.date, invoice.id),
+          issued_on = helpers.iso_date(invoice.date),
+          attributes = { issuer = helpers.string_value("Proton") },
+        })
         helpers.mark_saved(invoice_url(invoice.id, true))
         helpers.mark_saved(invoice_url(invoice.id, false))
       end)
