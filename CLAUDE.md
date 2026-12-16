@@ -139,8 +139,9 @@ host table (`log`, `http`, `html`, `json`, `progress`, `input`, `save_document`,
   `downloading_documents`, `done` — any other string raises (the app words steps in the user's
   language); call it once when a stage starts, not per item. `fyde.progress.update(current,
   total)` takes no message;
-- pass every `fyde.save_document` a human-readable `name` and nothing else (README.md's
-  "Document metadata"): the app guesses its type and folder;
+- pass every `fyde.save_document` a human-readable `name`, plus the `issued_on` date
+  (`helpers.iso_date`) and `attributes` the site states (README.md's "Document metadata"): the
+  app reads none off the PDF, but still guesses its type and folder;
 - skip documents a previous run already saved: `helpers.save_pdf` does it by URL (pass
   `{ refresh = true }` as its 5th argument for a fixed URL whose document changes, e.g. a
   dated certificate); a script downloading by itself checks `helpers.already_saved(url)`
@@ -153,16 +154,41 @@ the ones a script uses at its top (`local helpers = fyde.helpers`, `local fail =
 ...) instead of copying them. A helper more than one script needs goes into `helpers.lua` (an
 sdk change), not into a script.
 
+## Plain HTTP first, the browser only where it's needed
+
+Prefer `fyde.http` (the site's JSON APIs, or its HTML) to `fyde.browser`: it's faster, needs no
+webview, and its runs are easier to debug from reports. Reach for the browser only when plain
+HTTP can't get through: a complex login page, or an antibot whose JS must actually run (F5's form
+hooks on `ameli`, Akamai, DataDome), a captcha a human must solve.
+
+Even then, keep the browser to the login phase, then reuse its cookies and session from
+`fyde.http` for the listing and downloads:
+
+- check the session over `fyde.http` first; if it's valid, do the whole run over plain HTTP,
+  without opening the browser;
+- otherwise log in through the browser, then call `fyde.browser:close()`: it closes the webview
+  and hands its cookies to `fyde.http`'s jar (and to the next run), so the listing and downloads
+  carry on over `fyde.http` in the same run. Every later `fyde.browser` call fails, so finish
+  with the browser first;
+- check the session over `fyde.http` right after `close()`: some antibots (DataDome, Akamai) tie
+  their cookie to the browser's fingerprint and refuse it over plain HTTP. When they do, skip
+  `close()` and download through the webview instead (`fyde.browser:download` /
+  `helpers.browser_save`, see `mercermasante`).
+
+Never rely on the user closing the browser window: the cookies go with it, and the next run
+starts logged out.
+
 ## Host gotchas (learned from verified scrapers)
 
 - `fyde.http` can't read a cookie's value, and only downloads via GET.
-- Cookies set in `fyde.browser` reach `fyde.http`'s jar only when the run ends, so `fyde.http`
-  may get 401 right after a browser login — download through the webview instead
-  (`fyde.browser:download` / `helpers.browser_save`, see `mercermasante`).
+- Cookies set in `fyde.browser` reach `fyde.http`'s jar only after `fyde.browser:close()` (or
+  when the run ends), so `fyde.http` gets 401 right after a browser login until it's called
+  (see "Plain HTTP first").
 - A single long `wait_for` issued while a click navigates dies with the old page; poll with
   short repeated waits instead (`helpers.wait_state`, or `ameli`'s `wait_across_navigation`).
 - Submit forms by `click`ing the real submit control: bot-mitigation JS hooks the real submit
   event (`ameli`).
 - Some sites need cookies planted before login with `fyde.http.set_cookie` (`boursobank`).
-- Datadome/Akamai-style protections and client-rendered pages usually need `fyde.browser`;
-  record findings in the manifest's `antibot_*` fields and the script header.
+- Datadome/Akamai-style protections and client-rendered pages usually need `fyde.browser`
+  (for the login, then back to `fyde.http`, see above); record findings in the manifest's
+  `antibot_*` fields and the script header.

@@ -24,13 +24,13 @@
   },
   "status": {
     "state": "broken",
-    "last_updated": "2026-12-04",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
     "documents_fetched": "failed",
     "antibot_name": "F5 BIG-IP ASM",
     "antibot_status": "present",
-    "notes": "Login + emailed OTP still work (v3 reports, 2026-12-04). In both 2026-12-04 v3 reports, every attestation de droits / relevé mensuel download (Vue buttons) fails with \"TypeError: Load failed\" (the webview re-fetching the download URL), while payment statements (plain links) still download; FIX_CHECK 1 logs the clicked control and the page around it to find out why. Emailed code on every fresh login, session lasts a few minutes; the WAF rejects logins (\"The requested URL was rejected\") after ~8 in 20 minutes"
+    "notes": "Login + emailed OTP still work (v3 reports, 2026-12-04). In both 2026-12-04 v3 reports, every attestation de droits / relevé mensuel download (Vue buttons) fails with \"TypeError: Load failed\" (the webview re-fetching the download URL), while payment statements (plain links) still download; FIX_CHECK 1 logs the clicked control and the page around it to find out why. Emailed code on every fresh login, session lasts a few minutes; the WAF rejects logins (\"The requested URL was rejected\") after ~8 in 20 minutes. Ported from woob's ameli module on 2026-12-15, all UNCONFIRMED: relevés mensuels the Vue page fails to deliver are retried from the older portal page woob reads (as_releve_mensuel_paiement_page, div.boutonTelechargement), the code form's enrolerDevice (trusted device, ~6 months without a code in woob) checkbox is ticked, and woob's locked-account / new-CGU / unavailable / wrong-password-after-code messages are reported as such"
   }
 }
