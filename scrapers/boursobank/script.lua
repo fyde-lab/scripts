@@ -36,6 +36,15 @@
 -- validation over api.boursobank.com, then /securisation/validation); ported from woob, NOT yet
 -- confirmed against the live site.
 --
+-- **Also ported from woob (2026-12-15), NOT yet confirmed against the live site:** following
+-- the first identity when a login lands on /connexion/lister-identites; reading the message of
+-- a failed login (password page error modal, locked/paused account, minors, card renewal,
+-- trading incident and /infos-profil pages) to fail with a precise error (account blocked,
+-- password change required, site unavailable, action needed on the website) instead of
+-- INVALID_CREDENTIALS - and to stop a documents section redirected to such a page; typing a
+-- password's letters as the keypad digits they sit on (2 = abc, ...). See `choose_identity`,
+-- `explain_login_failure` and `keypad_digits`.
+--
 -- **Confirmed against a real account:** login, session reuse on the next run (the dashboard's
 -- `/se-deconnecter` link is the logged-in marker), and documents from the four sections
 -- doc-downloaders/scrapers/boursorama scrapes (see SECTIONS): statements/contracts
@@ -149,6 +158,39 @@ local function parse_keypad(html)
   return keys, #buttons
 end
 
+-- Letters printed under each keypad digit, phone-style: woob's boursorama module
+-- (pages.py PasswordPage.TO_DIGIT / enter_password) types a password containing letters as
+-- those digits. Ported, NOT yet confirmed against the live site.
+local KEYPAD_LETTERS = {
+  ["2"] = "abc", ["3"] = "def", ["4"] = "ghi", ["5"] = "jkl",
+  ["6"] = "mno", ["7"] = "pqrs", ["8"] = "tuv", ["9"] = "wxyz",
+}
+
+--- `password` with every letter replaced by its keypad digit; unchanged if it has a character
+--- that is neither (the 8-digit check then rejects it, as before).
+local function keypad_digits(password)
+  if password:match("^%d*$") then
+    return password
+  end
+  local digits = {}
+  for c in password:lower():gmatch(".") do
+    local digit = c:match("%d")
+    if not digit then
+      for key, letters in pairs(KEYPAD_LETTERS) do
+        if c:match("%a") and letters:find(c, 1, true) then
+          digit = key
+        end
+      end
+    end
+    if not digit then
+      return password
+    end
+    table.insert(digits, digit)
+  end
+  fyde.log.info("password has letters: typing them as the keypad digits they sit on")
+  return table.concat(digits)
+end
+
 local function login(username, password)
   -- Mirrors woob's boursorama module (modules/boursorama, PasswordPage.enter_password), which
   -- is maintained against the live site: password page for the token, keypad, then one POST.
@@ -158,6 +200,8 @@ local function login(username, password)
     error("login page has no form[_token] input (status " .. page.status .. ", url " .. page.url .. ")")
   end
   fyde.log.info("LOGIN_PAGE_FOUND")
+
+  password = keypad_digits(password)
 
   -- The keypad only has digits 0-9 and the page asks for "les 8 chiffres": reject anything else
   -- before burning a (lockout-counted) login attempt on it.
@@ -383,6 +427,114 @@ local function sanitize(name)
   return name
 end
 
+-- ---------------------------------------------------------------------------------------------
+-- Pages a login can land on instead of the dashboard, from woob's boursorama module
+-- (BoursoramaBrowser.init_login and its ErrorPage / MinorPage / CardRenewalPage /
+-- IncidentTradingPage / IdentityChooserPage / PasswordPage.get_error). Ported, NOT yet
+-- confirmed against the live site: each one only changes what a run that would fail anyway
+-- reports, except the identity chooser, which only triggers on its own URL.
+-- ---------------------------------------------------------------------------------------------
+
+local function url_path(resp)
+  return resp.url:match("^https?://[^/]+(/[^?#]*)") or ""
+end
+
+-- Locked/paused account, minors, card renewal, trading incident, fraud-awareness and profile
+-- update pages (woob's `error`, `minor`, `card_renewal` and `incident_trading_page` URLs): an
+-- action only the user can take on the website.
+local BLOCKING_PATHS = {
+  "/connexion/compte-verrouille", "/connexion/compte-en-pause", "/connexion/mineur", "/infos-profil",
+}
+
+local function on_blocking_page(resp)
+  local path = url_path(resp)
+  for _, prefix in ipairs(BLOCKING_PATHS) do
+    if path:sub(1, #prefix) == prefix then
+      return true
+    end
+  end
+  return false
+end
+
+-- Where woob reads those pages' message (and the password page's error modal), first match wins.
+local MESSAGE_SELECTORS = {
+  '[class*="narrow-modal-window__content"] [class*="msg"]',
+  'h2 ~ [class*="msg"]',
+  'h2[class*="title--error"]',
+  'form[name="blockingPagesType"] p',
+  'form[name="documents_request"] p span',
+  "#modal-main-content p",
+  'input#profile_lei_type_identifier[data-message]',
+  "h2.page-title",
+}
+
+local function page_message(resp)
+  for _, selector in ipairs(MESSAGE_SELECTORS) do
+    for _, found in ipairs(fyde.html.select(resp.body, selector)) do
+      local text = trim(found.attrs["data-message"] or found.text)
+      if text ~= "" then
+        return text
+      end
+    end
+  end
+  return nil
+end
+
+--- A blocking page's error, naming the action BoursoBank waits for.
+local function blocking_error(resp)
+  error(string.format("BoursoBank asks for an action on its website before giving access (%s): %s",
+    url_path(resp), page_message(resp) or "no message found"), 0)
+end
+
+--- Accounts with several identities land on /connexion/lister-identites after login; woob picks
+--- the first `a[data-switch-account]` (/connexion/changer-identite/<id>). Returns `resp`
+--- unchanged anywhere else.
+local function choose_identity(resp)
+  if url_path(resp) ~= "/connexion/lister-identites" then
+    return resp
+  end
+  local link = first_attr(resp.body, "a[data-switch-account][href]", "href")
+  if not link then
+    error("BoursoBank asks to choose an identity, but the page lists none (" .. resp.url .. ")")
+  end
+  fyde.log.info("several identities on this account, using the first one")
+  link = html_unescape(link)
+  return fyde.http.get(link:sub(1, 1) == "/" and BASE .. link or link)
+end
+
+--- Raises a more precise error than INVALID_CREDENTIALS when one of `pages` (the login POST's
+--- response, then the dashboard) shows why the login didn't go through; returns otherwise.
+local function explain_login_failure(pages)
+  for _, resp in ipairs(pages) do
+    if on_blocking_page(resp) then
+      blocking_error(resp)
+    end
+    local message = page_message(resp)
+    if message then
+      fyde.log.warn("BoursoBank says: " .. message)
+      if helpers.contains_any(message, {
+        "Identifiant ou mot de passe invalide", "Erreur d'authentification", "Cette valeur n'est pas valide",
+        "votre identifiant ou votre mot de passe n'est pas valide",
+      }) then
+        error("INVALID_CREDENTIALS", 0)
+      elseif helpers.contains_any(message, {
+        "Compte bloqué", "Trop de tentatives de connexion ont échoué",
+      }) then
+        error("BoursoBank blocked the account: " .. message, 0)
+      elseif helpers.contains(message, "pour changer votre mot de passe") then
+        -- Shown after a few wrong passwords: the password must be changed on the website.
+        error("BoursoBank requires a password change on its website: " .. message, 0)
+      elseif helpers.contains_any(message, {
+        "difficultés pour accéder à votre Espace Client", "Veuillez réessayer ultérieurement",
+        "Maintenance en cours", "Il semble qu'une erreur soit survenue de notre côté",
+        "Service momentanément indisponible",
+      }) then
+        error("BoursoBank is unavailable: " .. message, 0)
+      end
+    end
+  end
+end
+
 --- Parses the document rows of one page of a /documents/* table. The four sections use three
 --- slightly different row layouts, all handled here:
 ---   * releves / compte-bancaire: `td.documents__name a`, `td.documents__account`;
@@ -481,6 +633,9 @@ local function list_section(section)
     if on_securisation(resp) then
       error(section.slug .. ": redirected to the strong-authentication step (" .. resp.url .. ")")
     end
+    if on_blocking_page(resp) then
+      blocking_error(resp)
+    end
     if check_login and not is_logged_in(resp) then
       error(section.slug .. ": page is not logged in (landed on " .. resp.url .. ")")
     end
@@ -568,18 +723,21 @@ end
 function M.run(params)
   fyde.progress.step("checking_session")
   set_domain_migration_cookie()
-  local home = with_brs_mit(URL_DASHBOARD)
+  local home = choose_identity(with_brs_mit(URL_DASHBOARD))
   if is_logged_in(home) then
     fyde.log.info("restored session is still valid, skipping login")
     fyde.log.info("ALREADY_LOGGED_IN")
   else
+    local resp
     if not on_securisation(home) then
       fyde.progress.step("logging_in")
-      local resp = login(params.username, params.password)
+      resp = login(params.username, params.password)
       if resp.status >= 400 then
         error("login request failed with HTTP status " .. resp.status)
       end
-      home = (is_logged_in(resp) or on_securisation(resp)) and resp or fyde.http.get(URL_DASHBOARD)
+      resp = choose_identity(resp)
+      home = (is_logged_in(resp) or on_securisation(resp)) and resp
+        or choose_identity(fyde.http.get(URL_DASHBOARD))
     end
     if on_securisation(home) then
       -- The strong-authentication step, right after login or from a session a previous run
@@ -587,6 +745,9 @@ function M.run(params)
       home = strong_authentication(home)
     end
     if not is_logged_in(home) then
+      -- A locked account, an outage, a forced password change... (raises on those; see
+      -- explain_login_failure), else, as confirmed live:
+      explain_login_failure(resp and { resp, home } or { home })
       -- No logout link after posting the virtual-keypad password: the credentials were refused.
       fyde.log.warn("login failed: no logout link after submitting credentials (landed on " .. home.url .. ")")
       error("INVALID_CREDENTIALS", 0)
