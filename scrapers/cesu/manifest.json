@@ -27,13 +27,13 @@
   },
   "status": {
     "state": "wip",
-    "last_updated": "2026-10-11",
+    "last_updated": "2026-12-15",
     "login_page_found": "passed",
     "invalid_credentials_detected": "passed",
     "login_ok": "passed",
     "documents_fetched": "not_tested",
     "antibot_name": "F5 BIG-IP ASM",
     "antibot_status": "present",
-    "notes": "Fixed a false `ALREADY_LOGGED_IN`: `#deconnexion_link` is in the static header of every cesu.urssaf.fr page, logged out included, so a stale session skipped the login and then found no \"Mes déclarations\" / \"Mon avantage fiscal\" links on what was really the login form; the logged-in marker is now the \"Mes déclarations\" menu link. Credentials are accepted, but the remembered device has lapsed and login now asks for the emailed one-time code again, so the document download (12 bulletins de salaire + 1 attestation fiscale, real PDFs, on 2026-10-09) is not re-confirmed since the fix; whether the session survives across runs is not re-confirmed either"
+    "notes": "Fixed a false `ALREADY_LOGGED_IN`: `#deconnexion_link` is in the static header of every cesu.urssaf.fr page, logged out included, so a stale session skipped the login and then found no \"Mes déclarations\" / \"Mon avantage fiscal\" links on what was really the login form; the logged-in marker is now the \"Mes déclarations\" menu link. Credentials are accepted, but the remembered device has lapsed and login now asks for the emailed one-time code again, so the document download (12 bulletins de salaire + 1 attestation fiscale, real PDFs, on 2026-10-09) is not re-confirmed since the fix; whether the session survives across runs is not re-confirmed either. Ported from woob's cesu module on 2026-12-15, all UNCONFIRMED: after the pages, the cesuwebdec JSON API (status, salaries, declarationsby, attestationsfiscales, entetePrelevements) is tried over fyde.http for older payslips (5 years, paginated), every year's attestation fiscale and the avis de prélèvement - it only answers when fyde.http holds a live session (a run reusing the previous one's) and never fails the run. Documents now get a name and are skipped when a previous run saved them"
   }
 }

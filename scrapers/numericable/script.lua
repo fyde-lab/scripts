@@ -62,6 +62,8 @@ function M.run(params)
       local d, m, y = date:match("(%d+)/(%d+)/(%d+)")
       save_pdf(ACCOUNT .. link.attrs.href, "Numericable-" .. y .. "-" .. m .. "-" .. d .. ".pdf", {
         name = "Facture Numericable " .. date,
+        issued_on = helpers.iso_date(date),
+        attributes = { issuer = helpers.string_value("Numericable") },
       })
     end
   end
