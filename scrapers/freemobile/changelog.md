@@ -1,5 +1,6 @@
 Downloads every line's monthly bills from Free Mobile's customer area (mobile.free.fr), with the SMS code.
 
+- 2026-12-15: set the bills' `issued_on` (the API's `date`), `issuer` (Free Mobile) and `contract_reference` (the line's number, not on multi-line recaps) — scripts now set documents' attributes, which the app no longer reads off the PDF
 - 2026-12-15: list bills from the v2 JSON API `/account/v2/api/SI/invoice` (`invoices` + multi-line `summaries`, PDF at `/account/v2/api/SI/invoice/<id>`, only `fileState` "done"), the HTML lists kept as fallback, and accept a session the API answers as already logged in — ported from woob's freemobile module (browser.py `invoices_page`/`pdfpage`, pages.py `InvoicesPage`), unconfirmed
 - 2026-12-15: ask the SMS code only when `/account/v2/api/auth/session` has a `user.otpId`, and post it with that `otpId` and `isTrusted=true`; INVALID_OTP asks again, other codes fail — ported from woob's freemobile module (browser.py `init_login`/`handle_otp`: a trusted device gets no OTP), unconfirmed
 - 2026-12-15: report ACCOUNT_BLOCKED as a temporary lock (with the login page's RSC `errorMessage`) instead of INVALID_CREDENTIALS, and fail on an `?error=` even in a 200 answer — ported from woob's freemobile module (browser.py `init_login`, pages.py `LoginRSCPage`), unconfirmed

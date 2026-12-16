@@ -78,6 +78,7 @@ function M.run(params)
       local label = text ~= "" and text or tostring(count)
       save_pdf(absolute(page.url, href), "auchan_" .. count .. "_" .. sanitize(label) .. ".pdf", {
         name = "Facture Auchan " .. label,
+        attributes = { issuer = helpers.string_value("Auchan") },
       })
     end
   end
