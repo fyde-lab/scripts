@@ -150,6 +150,7 @@ function M.run(params)
           local filename = section.slug .. "/" .. sanitize(bill.date) .. "_" .. sanitize(bill.ref) .. ".pdf"
           fyde.save_document(filename, download.body, {
             name = "Facture " .. bill.date,
+            issued_on = helpers.iso_date(bill.date),
           })
           mark_saved(url)
         else
