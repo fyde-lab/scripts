@@ -54,6 +54,12 @@
 -- keeps failing with a plausible-looking response, that's the most likely cause, not a bug in
 -- the field names below.
 --
+-- Ported from woob's impotsgouvfrpar/franceconnect modules on 2026-12-15, NOT yet confirmed in
+-- a fyde run (the flow above is): the password step's `lmdp,4005:<N>` postMessage as a wrong
+-- password with N attempts left (failing right away instead of after the homepage re-visit),
+-- GetContexte's "BLOCAGE" context as a security-blocked account, and `/enp/documents.do?n=0`
+-- as a fallback when the homepage has no "Documents" link.
+--
 -- IMPORTANT: repeated failed login attempts against a real fiscal number can lock the account
 -- (the site's own recovery flow for that is mailing a physical unlock code - see the "CODE"
 -- case above). Don't loop/retry this blindly against real credentials.
@@ -257,6 +263,15 @@ local function get_context(spi, referer)
   return parse_context_code(resp.body)
 end
 
+--- The remaining login attempts if the password step's response is the site's "wrong password"
+--- answer, nil otherwise. Like GetContexte, the idp answers the password POST with a
+--- `parent.postMessage('<status>,<message>', ...)` snippet; `lmdp,4005:<N>` is a rejected
+--- password with N attempts left before the account locks (woob's franceconnect module,
+--- pages.py ImpotsLoginAELPage.has_wrong_password; not yet seen in a fyde run).
+local function wrong_password_attempts_left(body)
+  return body:match("postMessage%s*%(%s*['\"]lmdp,4005:(%d+)['\"]")
+end
+
 --- Step 2: submits the fiscal number + password to the real (hardcoded, see header comment)
 --- login endpoint, once GetContexte has confirmed this is a normal password-protected account.
 --- Same `referer` as `get_context` - same page, same form.
@@ -395,6 +410,12 @@ function M.run(params)
       fyde.log.warn("GetContexte: unknown fiscal number")
       error("INVALID_CREDENTIALS", 0)
     end
+    if context_code == "BLOCAGE" then
+      -- woob's franceconnect module (pages.py ImpotsGetContextPage.is_blocked): access blocked
+      -- by the DGFiP, only the taxpayer's tax office can lift it. Unconfirmed in a fyde run.
+      error("GetContexte returned context 'BLOCAGE': access to this account was blocked for "
+        .. "security reasons, contact your centre des Finances publiques")
+    end
     if context_code ~= "LMDP" then
       error(
         "GetContexte returned context '"
@@ -408,6 +429,13 @@ function M.run(params)
     local login_resp = submit_password(spi, password, login_page_url)
     if login_resp.status >= 400 then
       error("login request failed with HTTP status " .. login_resp.status)
+    end
+    local attempts_left = wrong_password_attempts_left(login_resp.body)
+    if attempts_left then
+      -- Fails right away rather than after re-visiting the homepage (which would show the login
+      -- form again anyway), and says how close the account is to being locked.
+      helpers.fail("INVALID_CREDENTIALS",
+        "password rejected, " .. attempts_left .. " attempt(s) left before the account locks")
     end
 
     local otp_submitted = false
@@ -448,8 +476,13 @@ function M.run(params)
   -- wrong URL (the root-domain, single-year documents.do) instead of /enp/documents.do, which
   -- is the one that actually renders every year's documents server-side in one response.
   local documents_url = find_documents_link(home.body, home.url)
-  if not documents_url then
-    error("could not find a 'Documents' link on the authenticated homepage")
+  local guessed_documents_url = documents_url == nil
+  if guessed_documents_url then
+    -- Fallback only (the link is what live runs use): woob's impotsgouvfrpar module goes
+    -- straight to /enp/documents.do with `?n=0` ("else website return an error page",
+    -- browser.py iter_documents). Unconfirmed in a fyde run.
+    documents_url = PART_BASE .. "/enp/documents.do?n=0"
+    fyde.log.warn("no 'Documents' link on the authenticated homepage, trying " .. documents_url)
   end
 
   local page = fyde.http.get(documents_url)
@@ -461,6 +494,11 @@ function M.run(params)
   -- this one response; the tabs only toggle visibility.
   local docs = extract_documents(page.body)
   fyde.log.info(string.format("%d document(s) found", #docs))
+  if guessed_documents_url and #docs == 0 then
+    -- Don't let the fallback turn a changed homepage into a silently empty run.
+    error("could not find a 'Documents' link on the authenticated homepage, and "
+      .. documents_url .. " lists no documents")
+  end
 
   if #docs > 0 then
     fyde.progress.step("downloading_documents")
