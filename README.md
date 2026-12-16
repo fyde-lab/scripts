@@ -148,7 +148,7 @@ tested, ➖ not applicable; antibot ✅ absent, ⚠️ present, ⛔ blocking, �
 | [`finistereassurance`](scrapers/finistereassurance/manifest.json) | ✅ verified | ✅ | ✅ | ✅ | ✅ | ✅ | 2026-11-19 |
 | [`fnac`](scrapers/fnac/manifest.json) | ❌ broken | ❌ | ❌ | ❔ | ❔ | ⛔ DataDome, Akamai Bot Manager | 2026-12-04 |
 | [`francetravail`](scrapers/francetravail/manifest.json) | 🚧 wip | ✅ | ✅ | ❌ | ❔ | ✅ | 2026-10-11 |
-| [`free`](scrapers/free/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
+| [`free`](scrapers/free/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`freemobile`](scrapers/freemobile/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-12-15 |
 | [`gazdebordeaux`](scrapers/gazdebordeaux/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
 | [`geg`](scrapers/geg/manifest.json) | 🚧 wip | ✅ | ✅ | ❔ | ❔ | ✅ | 2026-10-11 |
